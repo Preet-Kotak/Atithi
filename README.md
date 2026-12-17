@@ -41,3 +41,4 @@ python -m pytest
 ## AI tools used
 
 - Claude (Anthropic) — project planning, starter code
+- Kiro (AWS) — development assistance ([@Preet-Kotak](https://github.com/Preet-Kotak))

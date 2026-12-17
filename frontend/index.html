@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atithi – Wedding Planner</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #fdf6f0;
+      color: #2d2d2d;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      color: #b5451b;
+      letter-spacing: 1px;
+    }
+
+    header p {
+      color: #888;
+      margin-top: 0.3rem;
+      font-size: 0.95rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.2rem;
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 1.2rem 1.4rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+      border-left: 4px solid #b5451b;
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      color: #b5451b;
+      margin-bottom: 0.6rem;
+    }
+
+    .card ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    .card ul li {
+      padding: 0.3rem 0;
+      font-size: 0.95rem;
+      border-bottom: 1px solid #f0e8e0;
+    }
+
+    .card ul li:last-child { border-bottom: none; }
+
+    .section {
+      max-width: 1000px;
+      margin: 1.5rem auto 0;
+    }
+
+    .section h3 {
+      font-size: 1rem;
+      color: #555;
+      margin-bottom: 0.8rem;
+    }
+
+    .pill-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .pill {
+      background: #fde8dc;
+      color: #b5451b;
+      border-radius: 20px;
+      padding: 0.3rem 0.9rem;
+      font-size: 0.88rem;
+    }
+
+    .pill.grey {
+      background: #efefef;
+      color: #666;
+    }
+
+    #status {
+      text-align: center;
+      color: #aaa;
+      margin-top: 3rem;
+      font-size: 0.9rem;
+    }
+
+    .error { color: #c0392b; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🪔 Atithi</h1>
+    <p>Wedding Room Planner</p>
+  </header>
+
+  <div id="rooms-grid" class="grid"></div>
+
+  <div class="section" id="pending-section" style="display:none">
+    <h3>⏳ Pending (undecided)</h3>
+    <div class="pill-list" id="pending-list"></div>
+  </div>
+
+  <div class="section" id="unassigned-section" style="display:none">
+    <h3>⚠️ Unassigned (no room available)</h3>
+    <div class="pill-list" id="unassigned-list"></div>
+  </div>
+
+  <div id="status">Loading plan…</div>
+
+  <script>
+    const API = "https://18nzkk6s01.execute-api.ap-southeast-2.amazonaws.com/hello";
+
+    async function loadPlan() {
+      const status = document.getElementById("status");
+      try {
+        const res = await fetch(API);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const plan = typeof data.body === "string" ? JSON.parse(data.body) : data;
+
+        status.textContent = "";
+        renderRooms(plan.rooms || {});
+        renderList("pending-section", "pending-list", plan.pending || [], false);
+        renderList("unassigned-section", "unassigned-list", plan.unassigned || [], true);
+      } catch (err) {
+        status.textContent = "Failed to load plan.";
+        status.classList.add("error");
+        console.error(err);
+      }
+    }
+
+    function renderRooms(rooms) {
+      const grid = document.getElementById("rooms-grid");
+      const entries = Object.entries(rooms);
+      if (entries.length === 0) {
+        grid.innerHTML = "<p style='color:#aaa;grid-column:1/-1;text-align:center'>No rooms assigned yet.</p>";
+        return;
+      }
+      entries.forEach(([room, guests]) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <h2>Room ${room}</h2>
+          <ul>${guests.map(g => `<li>${g}</li>`).join("")}</ul>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function renderList(sectionId, listId, items, grey) {
+      if (items.length === 0) return;
+      document.getElementById(sectionId).style.display = "block";
+      const list = document.getElementById(listId);
+      items.forEach(id => {
+        const pill = document.createElement("span");
+        pill.className = "pill" + (grey ? " grey" : "");
+        pill.textContent = id;
+        list.appendChild(pill);
+      });
+    }
+
+    loadPlan();
+  </script>
+</body>
+</html>
