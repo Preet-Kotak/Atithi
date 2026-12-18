@@ -59,5 +59,6 @@ both frontend files together. Enable POST and OPTIONS on the existing API Gatewa
 route with CORS for the frontend. GET remains compatible with the old screen.
 POST accepts {"sharing":[{"guestID":"g21","gender":"female","sharing_preference":"same_gender"}]}.
 The public endpoint never saves overrides or returns raw gender and preference fields.
-Use fictional data only. The original fixture contains only families, so the sharing
-panel stays hidden until an independent guest needs a room.
+Use fictional data only. The sharing panel is always visible. Choose **Try a sharing example** to edit four
+fictional guests locally, even if the API returns no independent guests. Exit the
+example to return to the saved wedding. Sample choices never go to the API.

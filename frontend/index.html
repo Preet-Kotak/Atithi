@@ -113,8 +113,24 @@
     #sharing select, #sharing button {font: inherit; padding: .6rem; border-radius: 6px;
       border: 1px solid #ddb8a7; max-width: 100%; background: white}
     #sharing button {cursor: pointer; background: #983717; color: white}
+    #sharing #example, #sharing #discard {background: #fff; color: #983717}
+    #sharing #example {margin-bottom: .4rem}
+    #sharing #preview {margin-right: .5rem}
     #sharing button:disabled {opacity: .5}
-    #choices li {margin: .7rem 1.2rem}
+    #choices {margin: 1rem 0; list-style: none}
+    #choices li {padding: .45rem 0; border-bottom: 1px solid #f0e8e0; overflow-wrap: anywhere}
+    #choices li button {background: transparent; color: #983717; border: 0; padding: .4rem}
+    #sharing label {min-width: 0; max-width: 100%}
+    #sharing select {min-width: 0; width: 100%}
+    #example-rooms {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:.6rem}
+    #example-rooms article {background:#fdf6f0;border-radius:8px;padding:.85rem;line-height:1.6}
+    #example-rooms strong {display:block;color:#983717}
+    #sharing-source {color:#65544d}
+    #feedback {font-weight:600}
+    @media(max-width:600px) {
+      body {padding:1rem}
+      #sharing label, #sharing form button {width:100%}
+    }
   </style>
 </head>
 <body>
@@ -124,8 +140,11 @@
     <p>Wedding Room Planner</p>
   </header>
 
-  <details id="sharing" class="section" hidden>
+  <details id="sharing" class="section" open>
     <summary>Independent guest sharing</summary>
+    <p id="sharing-source" role="status">Loading independent guests…</p>
+    <button type="button" id="example">Try a sharing example</button>
+    <div id="sharing-tools" hidden>
     <p>Use confirmed choices only. Guests without a preference get a private room.
     Same-gender sharing requires a disclosed match. This preview does not save changes.</p>
     <form id="preferences">
@@ -146,6 +165,8 @@
     <button id="preview" disabled>Preview plan</button>
     <button id="discard">Discard changes</button>
     <p id="feedback" role="status"></p>
+    <div id="example-rooms" aria-live="polite"></div>
+    </div>
   </details>
   <div class="section" id="notes" role="status"></div>
   <div id="rooms-grid" class="grid"></div>
@@ -176,7 +197,7 @@
 
         status.textContent = "";
         showPlan(plan);
-        setupSharing(plan);
+        setSavedPlan(plan);
       } catch (err) {
         status.textContent = "Failed to load plan.";
         status.classList.add("error");
@@ -234,6 +255,7 @@
       }
     }
 
+    const setSavedPlan = setupSharing();
     loadPlan();
   </script>
 </body>
