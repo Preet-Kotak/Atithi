@@ -1,0 +1,407 @@
+{
+  "version": 1,
+  "guests": [
+    {
+      "guestID": "g1",
+      "name": "Neha Shah",
+      "family": "Shah",
+      "needs_room": "yes",
+      "needs_vehicle": "yes",
+      "room": "101",
+      "locked": false,
+      "checked_in": false,
+      "elder": false,
+      "wheelchair": false,
+      "relative": false,
+      "wishes": []
+    },
+    {
+      "guestID": "g2",
+      "name": "Ravi Shah",
+      "family": "Shah",
+      "needs_room": "yes",
+      "needs_vehicle": "yes",
+      "room": "101",
+      "locked": false,
+      "checked_in": false,
+      "elder": false,
+      "wheelchair": false,
+      "relative": false,
+      "wishes": []
+    },
+    {
+      "guestID": "g3",
+      "name": "Ira Shah",
+      "family": "Shah",
+      "needs_room": "yes",
+      "needs_vehicle": "yes",
+      "room": "101",
+      "locked": false,
+      "checked_in": false,
+      "elder": false,
+      "wheelchair": false,
+      "relative": false,
+      "wishes": []
+    },
+    {
+      "guestID": "g4",
+      "name": "Arjun Shah",
+      "family": "Shah",
+      "needs_room": "yes",
+      "needs_vehicle": "yes",
+      "room": "101",
+      "locked": false,
+      "checked_in": false,
+      "elder": false,
+      "wheelchair": false,
+      "relative": false,
+      "wishes": []
+    },
+    {
+      "guestID": "g5",
+      "name": "Mira Patel",
+      "family": "Patel",
+      "needs_room": "yes",
+      "needs_vehicle": "no",
+      "room": "102",
+      "locked": true,
+      "checked_in": false,
+      "elder": true,
+      "wheelchair": false,
+      "relative": false,
+      "wishes": [
+        "lift"
+      ]
+    },
+    {
+      "guestID": "g6",
+      "name": "Rohan Patel",
+      "family": "Patel",
+      "needs_room": "yes",
+      "needs_vehicle": "no",
+      "room": "102",
+      "locked": false,
+      "checked_in": false,
+      "elder": false,
+      "wheelchair": false,
+      "relative": false,
+      "wishes": []
+    },
+    {
+      "guestID": "g7",
+      "name": "Jaya Patel",
+      "family": "Patel",
+      "needs_room": "yes",
+      "needs_vehicle": "no",
+      "room": "102",
+      "locked": false,
+      "checked_in": false,
+      "elder": false,
+      "wheelchair": false,
+      "relative": false,
+      "wishes": []
+    },
+    {
+      "guestID": "g8",
+      "name": "Ram Patel",
+      "family": "Patel",
+      "needs_room": "yes",
+      "needs_vehicle": "no",
+      "room": "102",
+      "locked": false,
+      "checked_in": false,
+      "elder": false,
+      "wheelchair": false,
+      "relative": false,
+      "wishes": []
+    },
+    {
+      "guestID": "g9",
+      "name": "Asha Mehta",
+      "family": "Mehta",
+      "needs_room": "yes",
+      "needs_vehicle": "no",
+      "room": "103",
+      "locked": false,
+      "checked_in": true,
+      "elder": false,
+      "wheelchair": true,
+      "relative": false,
+      "wishes": [
+        "lower"
+      ]
+    },
+    {
+      "guestID": "g10",
+      "name": "Dev Mehta",
+      "family": "Mehta",
+      "needs_room": "yes",
+      "needs_vehicle": "no",
+      "room": "103",
+      "locked": false,
+      "checked_in": false,
+      "elder": false,
+      "wheelchair": false,
+      "relative": false,
+      "wishes": []
+    },
+    {
+      "guestID": "g11",
+      "name": "Kiran Mehta",
+      "family": "Mehta",
+      "needs_room": "yes",
+      "needs_vehicle": "no",
+      "room": "103",
+      "locked": false,
+      "checked_in": false,
+      "elder": false,
+      "wheelchair": false,
+      "relative": false,
+      "wishes": []
+    },
+    {
+      "guestID": "g12",
+      "name": "Jai Mehta",
+      "family": "Mehta",
+      "needs_room": "yes",
+      "needs_vehicle": "no",
+      "room": "103",
+      "locked": false,
+      "checked_in": false,
+      "elder": false,
+      "wheelchair": false,
+      "relative": false,
+      "wishes": []
+    },
+    {
+      "guestID": "g13",
+      "name": "Nina Joshi",
+      "family": "Joshi",
+      "needs_room": "yes",
+      "needs_vehicle": "no",
+      "room": "104",
+      "locked": false,
+      "checked_in": false,
+      "elder": false,
+      "wheelchair": false,
+      "relative": false,
+      "wishes": []
+    },
+    {
+      "guestID": "g14",
+      "name": "Om Joshi",
+      "family": "Joshi",
+      "needs_room": "yes",
+      "needs_vehicle": "no",
+      "room": "104",
+      "locked": false,
+      "checked_in": false,
+      "elder": false,
+      "wheelchair": false,
+      "relative": false,
+      "wishes": []
+    },
+    {
+      "guestID": "g15",
+      "name": "Veer Joshi",
+      "family": "Joshi",
+      "needs_room": "yes",
+      "needs_vehicle": "no",
+      "room": "104",
+      "locked": false,
+      "checked_in": false,
+      "elder": false,
+      "wheelchair": false,
+      "relative": false,
+      "wishes": []
+    },
+    {
+      "guestID": "g16",
+      "name": "Avi Joshi",
+      "family": "Joshi",
+      "needs_room": "yes",
+      "needs_vehicle": "no",
+      "room": "104",
+      "locked": false,
+      "checked_in": false,
+      "elder": false,
+      "wheelchair": false,
+      "relative": false,
+      "wishes": []
+    },
+    {
+      "guestID": "g17",
+      "name": "Riya Rao",
+      "family": "Rao",
+      "needs_room": "yes",
+      "needs_vehicle": "no",
+      "room": "105",
+      "locked": false,
+      "checked_in": false,
+      "elder": false,
+      "wheelchair": false,
+      "relative": true,
+      "wishes": []
+    },
+    {
+      "guestID": "g18",
+      "name": "Gita Rao",
+      "family": "Rao",
+      "needs_room": "yes",
+      "needs_vehicle": "no",
+      "room": "105",
+      "locked": false,
+      "checked_in": false,
+      "elder": false,
+      "wheelchair": false,
+      "relative": true,
+      "wishes": []
+    },
+    {
+      "guestID": "g19",
+      "name": "Arya Rao",
+      "family": "Rao",
+      "needs_room": "yes",
+      "needs_vehicle": "no",
+      "room": "105",
+      "locked": false,
+      "checked_in": false,
+      "elder": false,
+      "wheelchair": false,
+      "relative": true,
+      "wishes": []
+    },
+    {
+      "guestID": "g20",
+      "name": "Shiv Rao",
+      "family": "Rao",
+      "needs_room": "yes",
+      "needs_vehicle": "no",
+      "room": "105",
+      "locked": false,
+      "checked_in": false,
+      "elder": false,
+      "wheelchair": false,
+      "relative": true,
+      "wishes": []
+    }
+  ],
+  "rooms": [
+    {
+      "number": "101",
+      "capacity": 4,
+      "floor": 1,
+      "near_lift": false,
+      "nearby": [
+        "102"
+      ],
+      "available": true
+    },
+    {
+      "number": "102",
+      "capacity": 4,
+      "floor": 1,
+      "near_lift": true,
+      "nearby": [
+        "101",
+        "103"
+      ],
+      "available": true
+    },
+    {
+      "number": "103",
+      "capacity": 4,
+      "floor": 1,
+      "near_lift": false,
+      "nearby": [
+        "102",
+        "104"
+      ],
+      "available": true
+    },
+    {
+      "number": "104",
+      "capacity": 4,
+      "floor": 1,
+      "near_lift": false,
+      "nearby": [
+        "103",
+        "105"
+      ],
+      "available": true
+    },
+    {
+      "number": "105",
+      "capacity": 4,
+      "floor": 1,
+      "near_lift": false,
+      "nearby": [
+        "104"
+      ],
+      "available": true
+    },
+    {
+      "number": "106",
+      "capacity": 2,
+      "floor": 2,
+      "near_lift": true,
+      "nearby": [
+        "107"
+      ],
+      "available": true
+    },
+    {
+      "number": "107",
+      "capacity": 2,
+      "floor": 2,
+      "near_lift": false,
+      "nearby": [
+        "106",
+        "108"
+      ],
+      "available": true
+    },
+    {
+      "number": "108",
+      "capacity": 2,
+      "floor": 2,
+      "near_lift": false,
+      "nearby": [
+        "107"
+      ],
+      "available": true
+    }
+  ],
+  "vehicles": [
+    {
+      "name": "Car A",
+      "seats": 4,
+      "available": true,
+      "available_from": "14:00"
+    },
+    {
+      "name": "Car B",
+      "seats": 2,
+      "available": true,
+      "available_from": "18:00"
+    },
+    {
+      "name": "Car C",
+      "seats": 4,
+      "available": true,
+      "available_from": "20:00"
+    }
+  ],
+  "event": {
+    "name": "Sangeet",
+    "place": "Rose Garden",
+    "start": "19:30"
+  },
+  "arrival": "15:00",
+  "priority": [
+    "access",
+    "relative",
+    "other"
+  ],
+  "bride_room": "105"
+}
