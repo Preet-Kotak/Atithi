@@ -1,5 +1,6 @@
 """
-Load wedding.json into DynamoDB tables: guests, rooms, vehicles.
+Wipe and reload all DynamoDB tables from demo/wedding.json.
+Also stores event metadata (arrival, event) in a 'config' table.
 Run from the repo root: python scripts/load_data.py
 """
 import json
@@ -7,8 +8,15 @@ import boto3
 from pathlib import Path
 from decimal import Decimal
 
-# DynamoDB rejects float — convert everything to Decimal
+ROOT = Path(__file__).resolve().parents[1]
+data = json.loads((ROOT / "demo" / "wedding.json").read_text())
+
+dynamodb = boto3.resource("dynamodb", region_name="ap-southeast-2")
+client   = boto3.client("dynamodb", region_name="ap-southeast-2")
+
+
 def to_decimal(obj):
+    """DynamoDB rejects float — convert to Decimal."""
     if isinstance(obj, float):
         return Decimal(str(obj))
     if isinstance(obj, dict):
@@ -17,62 +25,89 @@ def to_decimal(obj):
         return [to_decimal(i) for i in obj]
     return obj
 
-ROOT = Path(__file__).resolve().parents[1]
-data = json.loads((ROOT / "demo" / "wedding.json").read_text())
 
-dynamodb = boto3.resource("dynamodb", region_name="ap-southeast-2")
+def wipe_table(table):
+    """Delete every item from a table."""
+    key_names = [k["AttributeName"] for k in
+                 client.describe_table(TableName=table.name)["Table"]["KeySchema"]]
+    scan = table.scan()
+    with table.batch_writer() as batch:
+        for item in scan["Items"]:
+            batch.delete_item(Key={k: item[k] for k in key_names})
+    while "LastEvaluatedKey" in scan:
+        scan = table.scan(ExclusiveStartKey=scan["LastEvaluatedKey"])
+        with table.batch_writer() as batch:
+            for item in scan["Items"]:
+                batch.delete_item(Key={k: item[k] for k in key_names})
 
-# ── Guests ──────────────────────────────────────────────────────────────────
+
+def get_or_create_table(name, key_name, key_type="S"):
+    """Return existing table or create it."""
+    try:
+        table = dynamodb.Table(name)
+        table.load()
+        return table
+    except client.exceptions.ResourceNotFoundException:
+        print(f"Creating '{name}' table...")
+        table = dynamodb.create_table(
+            TableName=name,
+            KeySchema=[{"AttributeName": key_name, "KeyType": "HASH"}],
+            AttributeDefinitions=[{"AttributeName": key_name, "AttributeType": key_type}],
+            BillingMode="PAY_PER_REQUEST",
+        )
+        table.wait_until_exists()
+        print(f"'{name}' table created.")
+        return table
+
+
+# ── Guests ────────────────────────────────────────────────────────────────────
 guests_table = dynamodb.Table("guests")
-guests = data["guests"]
+print("Wiping guests table...")
+wipe_table(guests_table)
 
 with guests_table.batch_writer() as batch:
-    for guest in guests:
+    for guest in data["guests"]:
         batch.put_item(Item=to_decimal(guest))
+print(f"Loaded {len(data['guests'])} guests.")
 
-print(f"Loaded {len(guests)} guests into 'guests' table.")
-
-# ── Rooms ────────────────────────────────────────────────────────────────────
-# Create rooms table if it doesn't exist, otherwise just load
-try:
-    rooms_table = dynamodb.Table("rooms")
-    rooms_table.load()  # check it exists
-except dynamodb.meta.client.exceptions.ResourceNotFoundException:
-    print("Creating 'rooms' table...")
-    rooms_table = dynamodb.create_table(
-        TableName="rooms",
-        KeySchema=[{"AttributeName": "number", "KeyType": "HASH"}],
-        AttributeDefinitions=[{"AttributeName": "number", "AttributeType": "S"}],
-        BillingMode="PAY_PER_REQUEST",
-    )
-    rooms_table.wait_until_exists()
-    print("'rooms' table created.")
+# ── Rooms ─────────────────────────────────────────────────────────────────────
+rooms_table = get_or_create_table("rooms", "number")
+print("Wiping rooms table...")
+wipe_table(rooms_table)
 
 with rooms_table.batch_writer() as batch:
     for room in data["rooms"]:
         batch.put_item(Item=to_decimal(room))
+print(f"Loaded {len(data['rooms'])} rooms.")
 
-print(f"Loaded {len(data['rooms'])} rooms into 'rooms' table.")
-
-# ── Vehicles ─────────────────────────────────────────────────────────────────
-try:
-    vehicles_table = dynamodb.Table("vehicles")
-    vehicles_table.load()
-except dynamodb.meta.client.exceptions.ResourceNotFoundException:
-    print("Creating 'vehicles' table...")
-    vehicles_table = dynamodb.create_table(
-        TableName="vehicles",
-        KeySchema=[{"AttributeName": "name", "KeyType": "HASH"}],
-        AttributeDefinitions=[{"AttributeName": "name", "AttributeType": "S"}],
-        BillingMode="PAY_PER_REQUEST",
-    )
-    vehicles_table.wait_until_exists()
-    print("'vehicles' table created.")
+# ── Vehicles ──────────────────────────────────────────────────────────────────
+vehicles_table = get_or_create_table("vehicles", "name")
+print("Wiping vehicles table...")
+wipe_table(vehicles_table)
 
 with vehicles_table.batch_writer() as batch:
     for vehicle in data["vehicles"]:
         batch.put_item(Item=to_decimal(vehicle))
+print(f"Loaded {len(data['vehicles'])} vehicles.")
 
-print(f"Loaded {len(data['vehicles'])} vehicles into 'vehicles' table.")
+# ── Config (arrival time, event details) ─────────────────────────────────────
+config_table = get_or_create_table("config", "key")
+print("Wiping config table...")
+wipe_table(config_table)
 
-print("\nDone. All data loaded successfully.")
+with config_table.batch_writer() as batch:
+    batch.put_item(Item={"key": "arrival_time",  "value": data["arrival"]})
+    batch.put_item(Item={"key": "event_start",   "value": data["event"]["start"]})
+    batch.put_item(Item={"key": "event_name",    "value": data["event"]["name"]})
+    batch.put_item(Item={"key": "event_place",   "value": data["event"]["place"]})
+    batch.put_item(Item={"key": "bride_room",    "value": str(data["bride_room"])})
+    batch.put_item(Item={"key": "version",       "value": str(data["version"])})
+
+print("Loaded config (arrival, event, bride_room).")
+
+print("\n✓ All tables wiped and reloaded from wedding.json.")
+print(f"  Guests:   {len(data['guests'])}")
+print(f"  Rooms:    {len(data['rooms'])}")
+print(f"  Vehicles: {len(data['vehicles'])}")
+print(f"  Arrival:  {data['arrival']}")
+print(f"  Event:    {data['event']['name']} at {data['event']['place']}, {data['event']['start']}")
