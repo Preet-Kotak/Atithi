@@ -10,16 +10,17 @@ Rules:
   - Wheelchair and elder guests board first (priority tier: access > relative > other).
   - A car is never double-booked. It must return before its next trip.
   - Missing travel time → assume 30 minutes, flag travel_time_assumed: true.
-  - Cars unavailable before available_from are skipped for that leg.
-  - One standby car is reserved for late-arriving guests.
-  - Multiple late cars: all extras reported as wasted/unused if no guests remain.
+  - ALL available cars run hotel-to-venue in parallel (no car sits idle while
+    guests will miss the ceremony). A car is only held as standby if there are
+    genuinely no guests left to carry.
   - needs_vehicle: undecided → pending list (never silently dropped).
   - Delay detection: warns immediately if arrival leaves no time for a venue run.
-  - Event already started: warns before attempting any trip.
-  - Seat deficit and missed-ceremony warnings are always reported.
+  - Capacity insights: tells coordinator how many seats needed, earliest start
+    time to get everyone there, and whether current fleet is sufficient.
 """
 
 from datetime import datetime, timedelta
+import math
 
 ASSUMED_TRAVEL = 30  # minutes
 FMT = "%H:%M"
@@ -28,40 +29,31 @@ FMT = "%H:%M"
 # ── helpers ──────────────────────────────────────────────────────────────────
 
 def hm(s):
-    """Parse HH:MM string to datetime (date-agnostic)."""
     return datetime.strptime(s, FMT)
-
 
 def fmt(dt):
     return dt.strftime(FMT)
 
-
 def add(dt, minutes):
     return dt + timedelta(minutes=minutes)
 
+def mins_between(a, b):
+    return int((b - a).total_seconds() / 60)
 
 def tier(g):
     if g.get("wheelchair") or g.get("elder"):
-        return 0  # highest priority
+        return 0
     if g.get("relative"):
         return 1
     return 2
 
-
 def guest_family(g):
     return g.get("family") or None
 
-
 def families_in_car(riders):
-    """Return set of distinct family names in a car load (list of guest dicts)."""
     return {g.get("family") for g in riders if g.get("family")}
 
-
 def can_board(g, riders):
-    """
-    True if guest g can join this car load (list of guest dicts).
-    Rules: max 2 families per car; solo guests (no family) always fit.
-    """
     if not guest_family(g):
         return True
     current = families_in_car(riders)
@@ -69,12 +61,7 @@ def can_board(g, riders):
         return True
     return len(current) < 2
 
-
 def pack_car(candidates, seats):
-    """
-    Greedily fill one car load from candidates (priority-sorted guest dicts).
-    Returns (chosen, remaining).
-    """
     chosen = []
     for g in candidates:
         if len(chosen) >= seats:
@@ -84,16 +71,73 @@ def pack_car(candidates, seats):
     remaining = [g for g in candidates if g not in chosen]
     return chosen, remaining
 
-
 def priority_sort(guests):
     return sorted(guests, key=lambda g: (tier(g), g["guestID"]))
 
 
-def car_key(car_free_at):
-    """Sort key for venue queue: earliest free first, then largest seats."""
-    def key(v):
-        return (car_free_at[v["name"]], -v["seats"])
-    return key
+# ── capacity insight ──────────────────────────────────────────────────────────
+
+def capacity_insight(need_vehicle, all_cars, arrival_dt, event_dt,
+                     h2v_travel, earliest_hotel):
+    """
+    Calculate:
+    - Total seats needed (all guests, single trip)
+    - Total seats available (all cars combined)
+    - Number of rounds needed for each car config
+    - Earliest start time needed to get everyone there on time
+    - Whether fleet is sufficient
+    """
+    n = len(need_vehicle)
+    if n == 0:
+        return None
+
+    total_seats = sum(v["seats"] for v in all_cars)
+    latest_dep  = add(event_dt, -h2v_travel)
+
+    # How many rounds minimum across all cars (treating them as one pool)
+    rounds_needed = math.ceil(n / total_seats) if total_seats > 0 else 999
+
+    # Time needed for all rounds (each round = travel + return)
+    # First round departs from earliest_hotel
+    # Each subsequent round: car returns after (h2v_travel * 2)
+    # With multiple cars running in parallel, effective capacity per slot = total_seats
+    # So rounds = ceil(n / total_seats)
+    time_per_round = h2v_travel * 2  # travel + return
+    total_time_needed = h2v_travel + (rounds_needed - 1) * time_per_round
+
+    # Latest start = event_dt - total time needed
+    # i.e. if we have 3 rounds of 60 min each + 30 min final travel
+    # we need to start at least (rounds-1)*60 + 30 min before event
+    required_start = add(event_dt, -total_time_needed)
+
+    # Earliest we can actually start
+    actual_start = max(earliest_hotel,
+                       min(hm(v.get("available_from","00:00")) for v in all_cars))
+
+    can_make_it = actual_start <= required_start
+
+    # What time coordinator should start moving guests
+    recommended_start = required_start
+
+    return {
+        "guests_needing_vehicle":   n,
+        "total_seats_available":    total_seats,
+        "rounds_needed":            rounds_needed,
+        "time_needed_minutes":      total_time_needed,
+        "recommended_start":        fmt(recommended_start),
+        "actual_earliest_start":    fmt(actual_start),
+        "fleet_sufficient":         can_make_it,
+        "note": (
+            f"{n} guests need transport. With {total_seats} total seats across "
+            f"{len(all_cars)} car(s), you need {rounds_needed} round(s) "
+            f"({total_time_needed} min total). "
+            f"Start by {fmt(recommended_start)} to reach the venue before {fmt(event_dt)}."
+            if can_make_it else
+            f"{n} guests need transport but {rounds_needed} rounds take {total_time_needed} min. "
+            f"Even starting at {fmt(actual_start)}, the last run arrives after {fmt(event_dt)}. "
+            f"Add more vehicles or start earlier."
+        )
+    }
 
 
 # ── main function ─────────────────────────────────────────────────────────────
@@ -103,55 +147,41 @@ def plan_trips(guests, vehicles, arrival_time, event_start,
     """
     Plan station-to-hotel and hotel-to-venue trips.
 
-    Parameters
-    ----------
-    guests                  : list of guest dicts
-    vehicles                : list of vehicle dicts
-    arrival_time            : str HH:MM — when guests arrive at the station
-    event_start             : str HH:MM — event start (all must arrive before this)
-    station_to_hotel_travel : int minutes or None → assumed 30, flagged
-    hotel_to_venue_travel   : int minutes or None → assumed 30, flagged
-
-    Returns
-    -------
-    dict: trips, standby, pending, warnings
+    Returns dict: trips, standby, pending, warnings, insights
     """
 
-    s2h_travel = station_to_hotel_travel if station_to_hotel_travel is not None else ASSUMED_TRAVEL
-    h2v_travel = hotel_to_venue_travel   if hotel_to_venue_travel   is not None else ASSUMED_TRAVEL
+    s2h_travel  = station_to_hotel_travel if station_to_hotel_travel is not None else ASSUMED_TRAVEL
+    h2v_travel  = hotel_to_venue_travel   if hotel_to_venue_travel   is not None else ASSUMED_TRAVEL
     s2h_assumed = station_to_hotel_travel is None
     h2v_assumed = hotel_to_venue_travel   is None
 
-    arrival_dt   = hm(arrival_time)
-    event_dt     = hm(event_start)
-    latest_dep   = add(event_dt, -h2v_travel)  # latest hotel departure to make it on time
+    arrival_dt = hm(arrival_time)
+    event_dt   = hm(event_start)
+    latest_dep = add(event_dt, -h2v_travel)
 
     warnings = []
     trips    = []
 
-    # ── Undecided guests go to pending, never silently dropped ───────────────
+    # ── Undecided ─────────────────────────────────────────────────────────────
     pending      = [g["guestID"] for g in guests if g.get("needs_vehicle") == "undecided"]
     need_vehicle = [g for g in guests if g.get("needs_vehicle") == "yes"]
 
     if not need_vehicle and not pending:
-        return {"trips": [], "standby": None, "pending": [], "warnings": ["No guests need a vehicle."]}
+        return {"trips": [], "standby": None, "pending": [], "warnings": ["No guests need a vehicle."], "insights": None}
 
     if not need_vehicle:
-        return {"trips": [], "standby": None, "pending": pending, "warnings": []}
+        return {"trips": [], "standby": None, "pending": pending, "warnings": [], "insights": None}
 
     # ── Early warnings ────────────────────────────────────────────────────────
-
-    # Event already started
     if arrival_dt >= event_dt:
         warnings.append(
             f"Event already started at {event_start} — guests arrive at {arrival_time}. "
             f"No venue run is possible."
         )
 
-    # Delayed arrival: guests reach hotel after latest possible departure
     earliest_hotel_arrival = add(arrival_dt, s2h_travel)
     if earliest_hotel_arrival > latest_dep:
-        delay_minutes = int((earliest_hotel_arrival - latest_dep).total_seconds() / 60)
+        delay_minutes = mins_between(latest_dep, earliest_hotel_arrival)
         warnings.append(
             f"Delay alert: guests arrive at hotel around {fmt(earliest_hotel_arrival)} "
             f"but the last departure for the venue is {fmt(latest_dep)} "
@@ -163,7 +193,7 @@ def plan_trips(guests, vehicles, arrival_time, event_start,
     all_cars = [v for v in vehicles if v.get("available", True)]
     if not all_cars:
         warnings.append("No vehicles available.")
-        return {"trips": [], "standby": None, "pending": pending, "warnings": warnings}
+        return {"trips": [], "standby": None, "pending": pending, "warnings": warnings, "insights": None}
 
     all_cars.sort(key=lambda v: (hm(v.get("available_from", "00:00")), -v["seats"]))
     car_free_at = {v["name"]: hm(v.get("available_from", "00:00")) for v in all_cars}
@@ -184,33 +214,28 @@ def plan_trips(guests, vehicles, arrival_time, event_start,
         if total_pickup_seats < len(remaining):
             warnings.append(
                 f"Station pickup: {len(remaining)} guests, only {total_pickup_seats} seats "
-                f"across {len(pickup_cars)} car(s). "
-                f"{len(remaining) - total_pickup_seats} guest(s) cannot be picked up at once."
+                f"across {len(pickup_cars)} car(s) at arrival time. "
+                f"Car(s) will do multiple rounds."
             )
 
         pickup_queue = pickup_cars[:]
         while remaining and pickup_queue:
-            car = pickup_queue.pop(0)
+            car           = pickup_queue.pop(0)
             departure     = max(car_free_at[car["name"]], arrival_dt)
             arrival_hotel = add(departure, s2h_travel)
-
             load, remaining = pack_car(remaining, car["seats"])
             if not load:
                 continue
-
             trips.append({
-                "leg":                  "station_to_hotel",
-                "car":                  car["name"],
-                "riders":               [g["guestID"] for g in load],
-                "rider_names":          [g.get("name", g["guestID"]) for g in load],
-                "departure":            fmt(departure),
-                "arrival":              fmt(arrival_hotel),
-                "travel_time_assumed":  s2h_assumed,
+                "leg":                 "station_to_hotel",
+                "car":                 car["name"],
+                "riders":              [g["guestID"] for g in load],
+                "rider_names":         [g.get("name", g["guestID"]) for g in load],
+                "departure":           fmt(departure),
+                "arrival":             fmt(arrival_hotel),
+                "travel_time_assumed": s2h_assumed,
             })
-
-            # Car returns after drop-off — available for next run
             car_free_at[car["name"]] = add(arrival_hotel, s2h_travel)
-
             if remaining:
                 pickup_queue.append(car)
 
@@ -220,50 +245,29 @@ def plan_trips(guests, vehicles, arrival_time, event_start,
                 f"{[g['guestID'] for g in remaining]}."
             )
 
-    # ── LEG 2: Hotel → Venue (multiple rounds) ────────────────────────────────
-    # Guests must be at hotel before we can send them to the venue
-    s2h_trips = [t for t in trips if t["leg"] == "station_to_hotel"]
+    # ── LEG 2: Hotel → Venue ──────────────────────────────────────────────────
+    s2h_trips      = [t for t in trips if t["leg"] == "station_to_hotel"]
     earliest_hotel = max((hm(t["arrival"]) for t in s2h_trips), default=arrival_dt)
 
-    to_venue   = priority_sort(need_vehicle)
-    h2v_cars   = all_cars[:]
+    # Capacity insight (uses all cars, before any standby reservation)
+    insight = capacity_insight(
+        need_vehicle, all_cars, arrival_dt, event_dt, h2v_travel, earliest_hotel
+    )
 
-    # ── Standby: reserve late cars for latecomers ────────────────────────────
-    # A "late car" is one that becomes available after guests are at the hotel.
-    # Reserve the smallest such car as standby, warn about any additional late cars.
-    late_cars = [v for v in h2v_cars if hm(v.get("available_from", "00:00")) > earliest_hotel]
-    standby   = None
-
-    if late_cars:
-        late_cars_sorted = sorted(late_cars, key=lambda v: v["seats"])
-        standby_car = late_cars_sorted[0]
-        standby = {
-            "car":            standby_car["name"],
-            "seats":          standby_car["seats"],
-            "available_from": standby_car.get("available_from", "00:00"),
-            "note":           "Reserved for late-arriving guests. Will attempt a venue run if guests remain.",
-        }
-        h2v_cars = [v for v in h2v_cars if v["name"] != standby_car["name"]]
-
-        # Warn about any additional late cars that have no role
-        unused_late = late_cars_sorted[1:]
-        for v in unused_late:
-            warnings.append(
-                f"{v['name']} is available from {v.get('available_from','00:00')} "
-                f"(after guests reach hotel at {fmt(earliest_hotel)}). "
-                f"It is not needed unless more guests are added."
-            )
-
-    # Main venue runs
-    remaining_venue = to_venue[:]
-    venue_queue     = sorted(h2v_cars, key=lambda v: (hm(v.get("available_from","00:00")), -v["seats"]))
+    # ── ALL cars run in parallel for venue trips ──────────────────────────────
+    # Only hold a car as standby if it becomes available AFTER all guests are
+    # already assigned. We never idle a car while guests will miss the ceremony.
+    remaining_venue = priority_sort(need_vehicle)
+    venue_queue     = all_cars[:]
+    venue_queue.sort(key=lambda v: (hm(v.get("available_from","00:00")), -v["seats"]))
+    standby         = None
 
     while remaining_venue and venue_queue:
-        car        = venue_queue.pop(0)
-        free_at    = max(car_free_at[car["name"]], earliest_hotel)
-        departure  = free_at
-        arr_venue  = add(departure, h2v_travel)
-        missed     = arr_venue > event_dt
+        car       = venue_queue.pop(0)
+        free_at   = max(car_free_at[car["name"]], earliest_hotel)
+        departure = free_at
+        arr_venue = add(departure, h2v_travel)
+        missed    = arr_venue > event_dt
 
         if free_at > latest_dep:
             warnings.append(
@@ -274,18 +278,26 @@ def plan_trips(guests, vehicles, arrival_time, event_start,
 
         load, remaining_venue = pack_car(remaining_venue, car["seats"])
         if not load:
+            # Car is free but no guests left — mark as standby
+            standby = {
+                "car":            car["name"],
+                "seats":          car["seats"],
+                "available_from": car.get("available_from", "00:00"),
+                "note":           f"All guests assigned. {car['name']} is available as standby for latecomers.",
+            }
             continue
 
-        trips.append({
-            "leg":                  "hotel_to_venue",
-            "car":                  car["name"],
-            "riders":               [g["guestID"] for g in load],
-            "rider_names":          [g.get("name", g["guestID"]) for g in load],
-            "departure":            fmt(departure),
-            "arrival":              fmt(arr_venue),
-            "travel_time_assumed":  h2v_assumed,
-            "misses_ceremony":      missed,
-        })
+        trip = {
+            "leg":                 "hotel_to_venue",
+            "car":                 car["name"],
+            "riders":              [g["guestID"] for g in load],
+            "rider_names":         [g.get("name", g["guestID"]) for g in load],
+            "departure":           fmt(departure),
+            "arrival":             fmt(arr_venue),
+            "travel_time_assumed": h2v_assumed,
+            "misses_ceremony":     missed,
+        }
+        trips.append(trip)
 
         if missed:
             warnings.append(
@@ -298,44 +310,8 @@ def plan_trips(guests, vehicles, arrival_time, event_start,
 
         if remaining_venue:
             venue_queue.append(car)
-            venue_queue.sort(key=car_key(car_free_at))
+            venue_queue.sort(key=lambda v: (car_free_at[v["name"]], -v["seats"]))
 
-    # ── Standby run ───────────────────────────────────────────────────────────
-    if standby:
-        sc      = next((v for v in all_cars if v["name"] == standby["car"]), None)
-        sc_free = max(car_free_at[sc["name"]], hm(sc.get("available_from", "00:00")))
-
-        if remaining_venue:
-            departure = sc_free
-            arr_venue = add(departure, h2v_travel)
-            missed    = arr_venue > event_dt
-            load, remaining_venue = pack_car(remaining_venue, sc["seats"])
-            if load:
-                trips.append({
-                    "leg":                  "hotel_to_venue",
-                    "car":                  sc["name"],
-                    "riders":               [g["guestID"] for g in load],
-                    "rider_names":          [g.get("name", g["guestID"]) for g in load],
-                    "departure":            fmt(departure),
-                    "arrival":              fmt(arr_venue),
-                    "travel_time_assumed":  h2v_assumed,
-                    "misses_ceremony":      missed,
-                    "standby_run":          True,
-                })
-                if missed:
-                    warnings.append(
-                        f"Standby {sc['name']} arrives {fmt(arr_venue)}, "
-                        f"after event start {fmt(event_dt)}. "
-                        f"Riders {[g['guestID'] for g in load]} will miss the ceremony."
-                    )
-        else:
-            # Standby car was not needed — note it
-            standby["note"] = (
-                f"All guests assigned before standby was needed. "
-                f"{sc['name']} is free from {standby['available_from']}."
-            )
-
-    # ── Final deficit check ───────────────────────────────────────────────────
     if remaining_venue:
         warnings.append(
             f"Seat deficit: {len(remaining_venue)} guest(s) have no venue trip — "
@@ -343,9 +319,20 @@ def plan_trips(guests, vehicles, arrival_time, event_start,
             f"Add more vehicles or adjust availability."
         )
 
+    # Any cars that never ran become standby (pick the last one added back to queue)
+    if standby is None and venue_queue:
+        spare = venue_queue[0]
+        standby = {
+            "car":            spare["name"],
+            "seats":          spare["seats"],
+            "available_from": spare.get("available_from", "00:00"),
+            "note":           f"All guests assigned. {spare['name']} is available as standby for latecomers.",
+        }
+
     return {
         "trips":    trips,
         "standby":  standby,
         "pending":  pending,
         "warnings": warnings,
+        "insights": insight,
     }

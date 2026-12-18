@@ -42,3 +42,4 @@ python -m pytest
 
 - Claude (Anthropic) — project planning, starter code
 - Kiro (AWS) — development assistance ([@Preet-Kotak](https://github.com/Preet-Kotak))
+- Codex (OpenAI) — development assistance ([@Sai01tailor](https://github.com/Sai01tailor))

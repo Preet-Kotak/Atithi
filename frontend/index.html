@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -12,30 +12,63 @@
       background: #fdf6f0;
       color: #2d2d2d;
       min-height: 100vh;
-      padding: 2rem;
+      padding: 1.5rem;
     }
 
+    /* ── Header ── */
     header {
       text-align: center;
-      margin-bottom: 2rem;
+      margin-bottom: 1.5rem;
     }
+    header h1 { font-size: 2rem; color: #b5451b; letter-spacing: 1px; }
+    header p  { color: #aaa; font-size: 0.9rem; margin-top: 0.3rem; }
 
-    header h1 {
-      font-size: 2rem;
-      color: #b5451b;
-      letter-spacing: 1px;
+    /* ── Warnings ── */
+    #warnings-section {
+      max-width: 1000px;
+      margin: 0 auto 1.5rem;
+      background: #fdecea;
+      border: 1px solid #e57373;
+      border-left: 5px solid #c0392b;
+      border-radius: 8px;
+      padding: 1rem 1.2rem;
     }
-
-    header p {
-      color: #888;
-      margin-top: 0.3rem;
+    #warnings-section h3 {
+      color: #c0392b;
       font-size: 0.95rem;
+      margin-bottom: 0.6rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    #warnings-section ul { list-style: none; padding: 0; }
+    #warnings-section ul li {
+      font-size: 0.88rem;
+      color: #7b1a1a;
+      padding: 0.3rem 0;
+      border-bottom: 1px solid #f5c6c6;
+    }
+    #warnings-section ul li:last-child { border-bottom: none; }
+
+    /* ── Section headings ── */
+    .section-title {
+      max-width: 1000px;
+      margin: 1.5rem auto 0.8rem;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #b5451b;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      border-bottom: 2px solid #f0ddd4;
+      padding-bottom: 0.4rem;
     }
 
+    /* ── Room grid ── */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 1.2rem;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1rem;
       max-width: 1000px;
       margin: 0 auto;
     }
@@ -43,93 +76,331 @@
     .card {
       background: #fff;
       border-radius: 10px;
-      padding: 1.2rem 1.4rem;
+      padding: 1rem 1.2rem;
       box-shadow: 0 2px 8px rgba(0,0,0,0.07);
       border-left: 4px solid #b5451b;
     }
-
     .card h2 {
-      font-size: 1rem;
-      color: #b5451b;
-      margin-bottom: 0.6rem;
-    }
-
-    .card ul {
-      list-style: none;
-      padding: 0;
-    }
-
-    .card ul li {
-      padding: 0.3rem 0;
       font-size: 0.95rem;
-      border-bottom: 1px solid #f0e8e0;
+      color: #b5451b;
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
-
+    .card h2 span {
+      font-size: 0.75rem;
+      color: #bbb;
+      font-weight: normal;
+    }
+    .card ul { list-style: none; padding: 0; }
+    .card ul li {
+      padding: 0.28rem 0;
+      font-size: 0.9rem;
+      border-bottom: 1px solid #f5ece6;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
     .card ul li:last-child { border-bottom: none; }
+    .badge {
+      font-size: 0.65rem;
+      padding: 0.1rem 0.4rem;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+    .badge-lock    { background: #fde8dc; color: #b5451b; }
+    .badge-checkin { background: #e8f5e9; color: #2e7d32; }
+    .badge-elder   { background: #fff3e0; color: #e65100; }
+    .badge-wc      { background: #e3f2fd; color: #1565c0; }
 
-    .section {
+    /* ── Trip timeline ── */
+    .trips-list {
       max-width: 1000px;
-      margin: 1.5rem auto 0;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
     }
-
-    .section h3 {
-      font-size: 1rem;
-      color: #555;
-      margin-bottom: 0.8rem;
-    }
-
-    .pill-list {
+    .trip-card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 0.9rem 1.2rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      border-left: 4px solid #e07b3a;
       display: flex;
       flex-wrap: wrap;
-      gap: 0.5rem;
+      align-items: center;
+      gap: 0.6rem 1.2rem;
+    }
+    .trip-card.missed { border-left-color: #c0392b; background: #fff8f8; }
+    .trip-card.standby-run { border-left-color: #8d6e63; }
+    .trip-leg {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #e07b3a;
+      min-width: 130px;
+    }
+    .trip-card.missed   .trip-leg { color: #c0392b; }
+    .trip-card.standby-run .trip-leg { color: #8d6e63; }
+    .trip-time {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #2d2d2d;
+      white-space: nowrap;
+    }
+    .trip-arrow { color: #bbb; font-size: 1rem; }
+    .trip-car {
+      font-size: 0.85rem;
+      color: #666;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .trip-riders {
+      font-size: 0.85rem;
+      color: #555;
+      flex: 1;
+    }
+    .assumed-tag {
+      font-size: 0.72rem;
+      background: #fff3e0;
+      color: #e65100;
+      border-radius: 10px;
+      padding: 0.1rem 0.5rem;
+    }
+    .missed-tag {
+      font-size: 0.72rem;
+      background: #fdecea;
+      color: #c0392b;
+      border-radius: 10px;
+      padding: 0.1rem 0.5rem;
     }
 
+    /* ── Standby box ── */
+    .standby-box {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: #fff8f0;
+      border: 1px solid #f0c89a;
+      border-left: 4px solid #e07b3a;
+      border-radius: 8px;
+      padding: 0.8rem 1.2rem;
+      font-size: 0.88rem;
+      color: #7a4a1e;
+    }
+    .standby-box strong { color: #b5451b; }
+
+    /* ── Pill lists ── */
+    .section {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+    .pill-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .pill {
-      background: #fde8dc;
-      color: #b5451b;
       border-radius: 20px;
       padding: 0.3rem 0.9rem;
       font-size: 0.88rem;
     }
+    .pill-pending    { background: #fff3e0; color: #e65100; }
+    .pill-unassigned { background: #efefef; color: #666; }
+    .pill-vpending   { background: #e3f2fd; color: #1565c0; }
+    .pill-independent { background: #f3e5f5; color: #6a1b9a; }
 
-    .pill.grey {
-      background: #efefef;
-      color: #666;
-    }
-
+    /* ── Status / loading ── */
     #status {
       text-align: center;
       color: #aaa;
       margin-top: 3rem;
       font-size: 0.9rem;
     }
+    .error { color: #c0392b !important; }
 
-    .error { color: #c0392b; }
+    /* ── Independent sharing panel ── */
+    #sharing {
+      max-width: 1000px;
+      margin: 0 auto 0;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      border-left: 4px solid #9c27b0;
+    }
+    #sharing summary {
+      cursor: pointer;
+      color: #6a1b9a;
+      font-weight: 700;
+      padding: 1rem 1.2rem;
+      font-size: 0.95rem;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    #sharing summary::before { content: "👤"; }
+    #sharing-inner { padding: 0 1.2rem 1.2rem; }
+    #sharing p, #sharing label { font-size: 0.88rem; }
+    #sharing-source { color: #888; margin-bottom: 0.8rem; }
+    #sharing form { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: flex-end; margin-bottom: 0.8rem; }
+    #sharing label { display: grid; gap: 0.2rem; font-size: 0.85rem; color: #555; }
+    #sharing select, #sharing button {
+      font: inherit; padding: 0.5rem 0.7rem; border-radius: 6px;
+      border: 1px solid #ddb8a7; background: white; font-size: 0.85rem;
+    }
+    #sharing button { cursor: pointer; background: #6a1b9a; color: white; border-color: #6a1b9a; }
+    #sharing #example, #sharing #discard { background: #fff; color: #6a1b9a; }
+    #sharing #preview { margin-right: 0.4rem; }
+    #sharing button:disabled { opacity: 0.5; }
+    #choices { margin: 0.5rem 0; list-style: none; }
+    #choices li { padding: 0.4rem 0; border-bottom: 1px solid #f0e8e0; font-size: 0.85rem; }
+    #choices li button { background: transparent; color: #6a1b9a; border: 0; padding: 0.3rem; cursor: pointer; }
+    #example-rooms { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.5rem; margin-top: 0.6rem; }
+    #example-rooms article { background: #fdf6f0; border-radius: 8px; padding: 0.7rem; font-size: 0.85rem; line-height: 1.5; }
+    #example-rooms strong { display: block; color: #6a1b9a; }
+    #feedback { font-weight: 600; font-size: 0.85rem; color: #555; margin-top: 0.5rem; }
+
+    /* ── Insight card ── */
+    .insight-card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 1rem 1.4rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      border-left: 4px solid #2e7d32;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem 2rem;
+      align-items: flex-start;
+    }
+    .insight-card.warn { border-left-color: #c0392b; }
+    .insight-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 80px;
+    }
+    .insight-stat .num {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #b5451b;
+      line-height: 1;
+    }
+    .insight-stat .label {
+      font-size: 0.72rem;
+      color: #999;
+      text-align: center;
+      margin-top: 0.2rem;
+    }
+    .insight-note {
+      font-size: 0.85rem;
+      color: #555;
+      flex: 1;
+      min-width: 200px;
+      line-height: 1.6;
+    }
+    .insight-note strong { color: #b5451b; }
+
+    @media (max-width: 600px) {
+      body { padding: 1rem; }
+      .trip-card { flex-direction: column; align-items: flex-start; }
+    }
   </style>
 </head>
 <body>
 
   <header>
     <h1>🪔 Atithi</h1>
-    <p>Wedding Room Planner</p>
+    <p>Wedding Room &amp; Vehicle Planner</p>
   </header>
 
+  <!-- Warnings -->
+  <div id="warnings-section" style="display:none">
+    <h3>⚠️ Alerts</h3>
+    <ul id="warnings-list"></ul>
+  </div>
+
+  <!-- Rooms -->
+  <div class="section-title" id="rooms-title" style="display:none">🛏️ Room Assignments</div>
   <div id="rooms-grid" class="grid"></div>
 
-  <div class="section" id="pending-section" style="display:none">
-    <h3>⏳ Pending (undecided)</h3>
+  <!-- Pending rooms -->
+  <div class="section-title" id="pending-title" style="display:none">⏳ Pending — Room Undecided</div>
+  <div class="section">
     <div class="pill-list" id="pending-list"></div>
   </div>
 
-  <div class="section" id="unassigned-section" style="display:none">
-    <h3>⚠️ Unassigned (no room available)</h3>
+  <!-- Unassigned -->
+  <div class="section-title" id="unassigned-title" style="display:none">🚫 Unassigned — No Room Available</div>
+  <div class="section">
     <div class="pill-list" id="unassigned-list"></div>
+  </div>
+
+  <!-- Independent guests -->
+  <div class="section-title" id="independent-title" style="display:none">👤 Independent Guests</div>
+  <div class="section">
+    <div class="pill-list" id="independent-list"></div>
+  </div>
+  <details id="sharing" style="display:none">
+    <summary>Sharing preferences</summary>
+    <div id="sharing-inner">
+      <p id="sharing-source"></p>
+      <button type="button" id="example">Try a sharing example</button>
+      <div id="sharing-tools" hidden>
+        <form id="preferences">
+          <label>Guest<select id="solo" required></select></label>
+          <label>Gender<select id="gender">
+            <option value="prefer_not_to_say">Prefer not to say</option>
+            <option value="female">Female</option>
+            <option value="male">Male</option>
+            <option value="non_binary">Non-binary</option>
+          </select></label>
+          <label>Sharing<select id="choice">
+            <option value="private">Private room</option>
+            <option value="same_gender">Same gender only</option>
+            <option value="anyone">Anyone</option>
+            <option value="undecided">Undecided</option>
+          </select></label>
+          <button>Save choice</button>
+        </form>
+        <ul id="choices"></ul>
+        <button id="preview" disabled>Preview plan</button>
+        <button id="discard">Discard</button>
+        <p id="feedback"></p>
+        <div id="example-rooms"></div>
+      </div>
+    </div>
+  </details>
+
+  <!-- Trips -->
+  <div class="section-title" id="trips-title" style="display:none">🚗 Vehicle Trips</div>
+
+  <!-- Insights -->
+  <div class="section" id="insights-box" style="display:none">
+    <div class="insight-card" id="insights-inner"></div>
+  </div>
+
+  <div class="trips-list" id="trips-list"></div>
+
+  <!-- Standby -->
+  <div class="section-title" id="standby-title" style="display:none">🅿️ Standby Vehicle</div>
+  <div class="section">
+    <div id="standby-box"></div>
+  </div>
+
+  <!-- Vehicle pending -->
+  <div class="section-title" id="vpending-title" style="display:none">⏳ Pending — Vehicle Undecided</div>
+  <div class="section">
+    <div class="pill-list" id="vpending-list"></div>
   </div>
 
   <div id="status">Loading plan…</div>
 
+  <script src="sharing.js"></script>
   <script>
     const API = "https://18nzkk6s01.execute-api.ap-southeast-2.amazonaws.com/default/hello";
+
+    function show(id) { document.getElementById(id).style.display = ""; }
+    function hide(id) { document.getElementById(id).style.display = "none"; }
 
     async function loadPlan() {
       const status = document.getElementById("status");
@@ -138,11 +409,9 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         const plan = typeof data.body === "string" ? JSON.parse(data.body) : data;
-
         status.textContent = "";
-        renderRooms(plan.rooms || {});
-        renderList("pending-section", "pending-list", plan.pending || [], false);
-        renderList("unassigned-section", "unassigned-list", plan.unassigned || [], true);
+        showPlan(plan);
+        setSavedPlan(plan);
       } catch (err) {
         status.textContent = "Failed to load plan.";
         status.classList.add("error");
@@ -150,36 +419,182 @@
       }
     }
 
-    function renderRooms(rooms) {
-      const grid = document.getElementById("rooms-grid");
-      const entries = Object.entries(rooms);
-      if (entries.length === 0) {
-        grid.innerHTML = "<p style='color:#aaa;grid-column:1/-1;text-align:center'>No rooms assigned yet.</p>";
-        return;
+    function showPlan(plan) {
+      // Clear everything
+      ["rooms-grid","pending-list","unassigned-list","independent-list",
+       "trips-list","standby-box","vpending-list","warnings-list"]
+        .forEach(id => document.getElementById(id).replaceChildren());
+      ["warnings-section","rooms-title","pending-title","unassigned-title",
+       "independent-title","sharing","trips-title","standby-title","vpending-title"]
+        .forEach(id => hide(id));
+
+      // Warnings
+      const warnings = [...(plan.conflicts || []), ...(plan.warnings || [])];
+      if (warnings.length) {
+        show("warnings-section");
+        const list = document.getElementById("warnings-list");
+        warnings.forEach(w => {
+          const li = document.createElement("li");
+          li.textContent = w;
+          list.append(li);
+        });
       }
-      entries.forEach(([room, guests]) => {
-        const card = document.createElement("div");
-        card.className = "card";
-        card.innerHTML = `
-          <h2>Room ${room}</h2>
-          <ul>${guests.map(g => `<li>${g.name} <span style="color:#bbb;font-size:0.8rem">(${g.id})</span></li>`).join("")}</ul>
-        `;
-        grid.appendChild(card);
-      });
+
+      // Rooms
+      const rooms = plan.rooms || {};
+      if (Object.keys(rooms).length) {
+        show("rooms-title");
+        const grid = document.getElementById("rooms-grid");
+      Object.entries(rooms).forEach(([room, data]) => {
+          const guests   = data.guests || data;  // backwards compat
+          const capacity = data.capacity || guests.length;
+          const card = document.createElement("div");
+          card.className = "card";
+          const h2 = document.createElement("h2");
+          h2.textContent = "Room " + room;
+          const cap = document.createElement("span");
+          cap.textContent = guests.length + "/" + capacity;
+          h2.append(cap);
+          const ul = document.createElement("ul");
+          guests.forEach(g => {
+            const li = document.createElement("li");
+            li.textContent = g.name || g.id || g;
+            ul.append(li);
+          });
+          card.append(h2, ul);
+          grid.append(card);
+        });
+      }
+
+      // Pending rooms
+      renderPills("pending-list", "pending-title", plan.pending || [], "pill-pending");
+
+      // Unassigned
+      renderPills("unassigned-list", "unassigned-title", plan.unassigned || [], "pill-unassigned");
+
+      // Independent guests
+      const independent = plan.independent || [];
+      if (independent.length) {
+        show("independent-title");
+        show("sharing");
+        const list = document.getElementById("independent-list");
+        independent.forEach(g => {
+          const pill = document.createElement("span");
+          pill.className = "pill pill-independent";
+          pill.textContent = g.name || g.id;
+          list.append(pill);
+        });
+      }
+
+      // Trips
+      const trips = plan.trips || [];
+      if (trips.length) {
+        show("trips-title");
+
+        // Insights
+        const ins = plan.insights;
+        if (ins) {
+          show("insights-box");
+          const box = document.getElementById("insights-inner");
+          box.className = "insight-card" + (ins.fleet_sufficient ? "" : " warn");
+
+          const stats = [
+            { num: ins.guests_needing_vehicle, label: "Guests needing transport" },
+            { num: ins.total_seats_available,  label: "Total seats available" },
+            { num: ins.rounds_needed,          label: "Rounds needed" },
+            { num: ins.time_needed_minutes + " min", label: "Total time needed" },
+            { num: ins.recommended_start,      label: "Start by" },
+          ];
+
+          stats.forEach(s => {
+            const div = document.createElement("div");
+            div.className = "insight-stat";
+            div.innerHTML = `<span class="num">${s.num}</span><span class="label">${s.label}</span>`;
+            box.append(div);
+          });
+
+          const note = document.createElement("div");
+          note.className = "insight-note";
+          note.textContent = ins.note;
+          box.append(note);
+        }
+
+        const container = document.getElementById("trips-list");
+        trips.forEach(t => {
+          const card = document.createElement("div");
+          card.className = "trip-card" +
+            (t.misses_ceremony ? " missed" : "") +
+            (t.standby_run ? " standby-run" : "");
+
+          const leg = document.createElement("div");
+          leg.className = "trip-leg";
+          leg.textContent = t.leg === "station_to_hotel" ? "🚉 Station → Hotel" : "🏛️ Hotel → Venue";
+
+          const time = document.createElement("div");
+          time.className = "trip-time";
+          time.textContent = t.departure + " → " + t.arrival;
+
+          const carDiv = document.createElement("div");
+          carDiv.className = "trip-car";
+          carDiv.textContent = "🚗 " + t.car;
+
+          const riders = document.createElement("div");
+          riders.className = "trip-riders";
+          riders.textContent = (t.rider_names || t.riders).join(", ");
+
+          card.append(leg, time, carDiv, riders);
+
+          if (t.travel_time_assumed) {
+            const tag = document.createElement("span");
+            tag.className = "assumed-tag";
+            tag.textContent = "30 min assumed";
+            card.append(tag);
+          }
+          if (t.misses_ceremony) {
+            const tag = document.createElement("span");
+            tag.className = "missed-tag";
+            tag.textContent = "⚠ Misses ceremony";
+            card.append(tag);
+          }
+          if (t.standby_run) {
+            const tag = document.createElement("span");
+            tag.className = "assumed-tag";
+            tag.textContent = "Standby run";
+            card.append(tag);
+          }
+
+          container.append(card);
+        });
+      }
+
+      // Standby
+      const standby = plan.standby;
+      if (standby) {
+        show("standby-title");
+        const box = document.getElementById("standby-box");
+        const div = document.createElement("div");
+        div.className = "standby-box";
+        div.innerHTML = `<strong>${standby.car}</strong> · ${standby.seats} seats · Available from ${standby.available_from}<br><span style="font-size:0.82rem">${standby.note}</span>`;
+        box.append(div);
+      }
+
+      // Vehicle pending
+      renderPills("vpending-list", "vpending-title", plan.vehicle_pending || [], "pill-vpending");
     }
 
-    function renderList(sectionId, listId, items, grey) {
-      if (items.length === 0) return;
-      document.getElementById(sectionId).style.display = "block";
+    function renderPills(listId, titleId, items, cls) {
+      if (!items.length) return;
+      show(titleId);
       const list = document.getElementById(listId);
       items.forEach(g => {
         const pill = document.createElement("span");
-        pill.className = "pill" + (grey ? " grey" : "");
+        pill.className = "pill " + cls;
         pill.textContent = g.name || g.id || g;
-        list.appendChild(pill);
+        list.append(pill);
       });
     }
 
+    const setSavedPlan = setupSharing();
     loadPlan();
   </script>
 </body>

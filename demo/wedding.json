@@ -1,407 +1,95 @@
 {
   "version": 1,
   "guests": [
-    {
-      "guestID": "g1",
-      "name": "Neha Shah",
-      "family": "Shah",
-      "needs_room": "yes",
-      "needs_vehicle": "yes",
-      "room": "101",
-      "locked": false,
-      "checked_in": false,
-      "elder": false,
-      "wheelchair": false,
-      "relative": false,
-      "wishes": []
-    },
-    {
-      "guestID": "g2",
-      "name": "Ravi Shah",
-      "family": "Shah",
-      "needs_room": "yes",
-      "needs_vehicle": "yes",
-      "room": "101",
-      "locked": false,
-      "checked_in": false,
-      "elder": false,
-      "wheelchair": false,
-      "relative": false,
-      "wishes": []
-    },
-    {
-      "guestID": "g3",
-      "name": "Ira Shah",
-      "family": "Shah",
-      "needs_room": "yes",
-      "needs_vehicle": "yes",
-      "room": "101",
-      "locked": false,
-      "checked_in": false,
-      "elder": false,
-      "wheelchair": false,
-      "relative": false,
-      "wishes": []
-    },
-    {
-      "guestID": "g4",
-      "name": "Arjun Shah",
-      "family": "Shah",
-      "needs_room": "yes",
-      "needs_vehicle": "yes",
-      "room": "101",
-      "locked": false,
-      "checked_in": false,
-      "elder": false,
-      "wheelchair": false,
-      "relative": false,
-      "wishes": []
-    },
-    {
-      "guestID": "g5",
-      "name": "Mira Patel",
-      "family": "Patel",
-      "needs_room": "yes",
-      "needs_vehicle": "no",
-      "room": "102",
-      "locked": true,
-      "checked_in": false,
-      "elder": true,
-      "wheelchair": false,
-      "relative": false,
-      "wishes": [
-        "lift"
-      ]
-    },
-    {
-      "guestID": "g6",
-      "name": "Rohan Patel",
-      "family": "Patel",
-      "needs_room": "yes",
-      "needs_vehicle": "no",
-      "room": "102",
-      "locked": false,
-      "checked_in": false,
-      "elder": false,
-      "wheelchair": false,
-      "relative": false,
-      "wishes": []
-    },
-    {
-      "guestID": "g7",
-      "name": "Jaya Patel",
-      "family": "Patel",
-      "needs_room": "yes",
-      "needs_vehicle": "no",
-      "room": "102",
-      "locked": false,
-      "checked_in": false,
-      "elder": false,
-      "wheelchair": false,
-      "relative": false,
-      "wishes": []
-    },
-    {
-      "guestID": "g8",
-      "name": "Ram Patel",
-      "family": "Patel",
-      "needs_room": "yes",
-      "needs_vehicle": "no",
-      "room": "102",
-      "locked": false,
-      "checked_in": false,
-      "elder": false,
-      "wheelchair": false,
-      "relative": false,
-      "wishes": []
-    },
-    {
-      "guestID": "g9",
-      "name": "Asha Mehta",
-      "family": "Mehta",
-      "needs_room": "yes",
-      "needs_vehicle": "no",
-      "room": "103",
-      "locked": false,
-      "checked_in": true,
-      "elder": false,
-      "wheelchair": true,
-      "relative": false,
-      "wishes": [
-        "lower"
-      ]
-    },
-    {
-      "guestID": "g10",
-      "name": "Dev Mehta",
-      "family": "Mehta",
-      "needs_room": "yes",
-      "needs_vehicle": "no",
-      "room": "103",
-      "locked": false,
-      "checked_in": false,
-      "elder": false,
-      "wheelchair": false,
-      "relative": false,
-      "wishes": []
-    },
-    {
-      "guestID": "g11",
-      "name": "Kiran Mehta",
-      "family": "Mehta",
-      "needs_room": "yes",
-      "needs_vehicle": "no",
-      "room": "103",
-      "locked": false,
-      "checked_in": false,
-      "elder": false,
-      "wheelchair": false,
-      "relative": false,
-      "wishes": []
-    },
-    {
-      "guestID": "g12",
-      "name": "Jai Mehta",
-      "family": "Mehta",
-      "needs_room": "yes",
-      "needs_vehicle": "no",
-      "room": "103",
-      "locked": false,
-      "checked_in": false,
-      "elder": false,
-      "wheelchair": false,
-      "relative": false,
-      "wishes": []
-    },
-    {
-      "guestID": "g13",
-      "name": "Nina Joshi",
-      "family": "Joshi",
-      "needs_room": "yes",
-      "needs_vehicle": "no",
-      "room": "104",
-      "locked": false,
-      "checked_in": false,
-      "elder": false,
-      "wheelchair": false,
-      "relative": false,
-      "wishes": []
-    },
-    {
-      "guestID": "g14",
-      "name": "Om Joshi",
-      "family": "Joshi",
-      "needs_room": "yes",
-      "needs_vehicle": "no",
-      "room": "104",
-      "locked": false,
-      "checked_in": false,
-      "elder": false,
-      "wheelchair": false,
-      "relative": false,
-      "wishes": []
-    },
-    {
-      "guestID": "g15",
-      "name": "Veer Joshi",
-      "family": "Joshi",
-      "needs_room": "yes",
-      "needs_vehicle": "no",
-      "room": "104",
-      "locked": false,
-      "checked_in": false,
-      "elder": false,
-      "wheelchair": false,
-      "relative": false,
-      "wishes": []
-    },
-    {
-      "guestID": "g16",
-      "name": "Avi Joshi",
-      "family": "Joshi",
-      "needs_room": "yes",
-      "needs_vehicle": "no",
-      "room": "104",
-      "locked": false,
-      "checked_in": false,
-      "elder": false,
-      "wheelchair": false,
-      "relative": false,
-      "wishes": []
-    },
-    {
-      "guestID": "g17",
-      "name": "Riya Rao",
-      "family": "Rao",
-      "needs_room": "yes",
-      "needs_vehicle": "no",
-      "room": "105",
-      "locked": false,
-      "checked_in": false,
-      "elder": false,
-      "wheelchair": false,
-      "relative": true,
-      "wishes": []
-    },
-    {
-      "guestID": "g18",
-      "name": "Gita Rao",
-      "family": "Rao",
-      "needs_room": "yes",
-      "needs_vehicle": "no",
-      "room": "105",
-      "locked": false,
-      "checked_in": false,
-      "elder": false,
-      "wheelchair": false,
-      "relative": true,
-      "wishes": []
-    },
-    {
-      "guestID": "g19",
-      "name": "Arya Rao",
-      "family": "Rao",
-      "needs_room": "yes",
-      "needs_vehicle": "no",
-      "room": "105",
-      "locked": false,
-      "checked_in": false,
-      "elder": false,
-      "wheelchair": false,
-      "relative": true,
-      "wishes": []
-    },
-    {
-      "guestID": "g20",
-      "name": "Shiv Rao",
-      "family": "Rao",
-      "needs_room": "yes",
-      "needs_vehicle": "no",
-      "room": "105",
-      "locked": false,
-      "checked_in": false,
-      "elder": false,
-      "wheelchair": false,
-      "relative": true,
-      "wishes": []
-    }
+    {"guestID":"g1","name":"Neha Shah","family":"Shah","needs_room":"yes","needs_vehicle":"yes","room":"101","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g2","name":"Ravi Shah","family":"Shah","needs_room":"yes","needs_vehicle":"yes","room":"101","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g3","name":"Ira Shah","family":"Shah","needs_room":"yes","needs_vehicle":"yes","room":"101","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g4","name":"Arjun Shah","family":"Shah","needs_room":"yes","needs_vehicle":"yes","room":"101","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g5","name":"Priya Shah","family":"Shah","needs_room":"yes","needs_vehicle":"yes","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g6","name":"Raj Shah","family":"Shah","needs_room":"yes","needs_vehicle":"yes","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+
+    {"guestID":"g7","name":"Mira Patel","family":"Patel","needs_room":"yes","needs_vehicle":"no","room":"102","locked":true,"checked_in":false,"elder":true,"wheelchair":false,"relative":false,"wishes":["lift"]},
+    {"guestID":"g8","name":"Rohan Patel","family":"Patel","needs_room":"yes","needs_vehicle":"no","room":"102","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g9","name":"Jaya Patel","family":"Patel","needs_room":"yes","needs_vehicle":"no","room":"102","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g10","name":"Ram Patel","family":"Patel","needs_room":"yes","needs_vehicle":"no","room":"102","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+
+    {"guestID":"g11","name":"Asha Mehta","family":"Mehta","needs_room":"yes","needs_vehicle":"yes","room":"103","locked":false,"checked_in":true,"elder":false,"wheelchair":true,"relative":false,"wishes":["lower"]},
+    {"guestID":"g12","name":"Dev Mehta","family":"Mehta","needs_room":"yes","needs_vehicle":"yes","room":"103","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g13","name":"Kiran Mehta","family":"Mehta","needs_room":"yes","needs_vehicle":"yes","room":"103","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g14","name":"Jai Mehta","family":"Mehta","needs_room":"yes","needs_vehicle":"yes","room":"103","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g15","name":"Lata Mehta","family":"Mehta","needs_room":"yes","needs_vehicle":"yes","locked":false,"checked_in":false,"elder":true,"wheelchair":false,"relative":false,"wishes":["lift","lower"]},
+
+    {"guestID":"g16","name":"Nina Joshi","family":"Joshi","needs_room":"yes","needs_vehicle":"no","room":"104","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g17","name":"Om Joshi","family":"Joshi","needs_room":"yes","needs_vehicle":"no","room":"104","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g18","name":"Veer Joshi","family":"Joshi","needs_room":"yes","needs_vehicle":"no","room":"104","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+
+    {"guestID":"g19","name":"Riya Rao","family":"Rao","needs_room":"yes","needs_vehicle":"no","room":"105","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":true,"wishes":["bride"],"near_family":"Shah"},
+    {"guestID":"g20","name":"Gita Rao","family":"Rao","needs_room":"yes","needs_vehicle":"no","room":"105","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":true,"wishes":[]},
+    {"guestID":"g21","name":"Arya Rao","family":"Rao","needs_room":"yes","needs_vehicle":"no","room":"105","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":true,"wishes":[]},
+    {"guestID":"g22","name":"Shiv Rao","family":"Rao","needs_room":"yes","needs_vehicle":"no","room":"105","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":true,"wishes":[]},
+    {"guestID":"g23","name":"Tara Rao","family":"Rao","needs_room":"yes","needs_vehicle":"no","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":true,"wishes":[]},
+
+    {"guestID":"g24","name":"Suresh Kapoor","family":"Kapoor","needs_room":"yes","needs_vehicle":"yes","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g25","name":"Meena Kapoor","family":"Kapoor","needs_room":"yes","needs_vehicle":"yes","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g26","name":"Amit Kapoor","family":"Kapoor","needs_room":"yes","needs_vehicle":"yes","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g27","name":"Pooja Kapoor","family":"Kapoor","needs_room":"yes","needs_vehicle":"yes","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g28","name":"Rahul Kapoor","family":"Kapoor","needs_room":"yes","needs_vehicle":"yes","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g29","name":"Nisha Kapoor","family":"Kapoor","needs_room":"yes","needs_vehicle":"yes","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+
+    {"guestID":"g30","name":"Anil Sharma","family":"Sharma","needs_room":"yes","needs_vehicle":"yes","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g31","name":"Sunita Sharma","family":"Sharma","needs_room":"yes","needs_vehicle":"yes","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g32","name":"Rohit Sharma","family":"Sharma","needs_room":"yes","needs_vehicle":"yes","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g33","name":"Deepa Sharma","family":"Sharma","needs_room":"yes","needs_vehicle":"yes","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+
+    {"guestID":"g34","name":"Vijay Nair","family":"Nair","needs_room":"yes","needs_vehicle":"no","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g35","name":"Lakshmi Nair","family":"Nair","needs_room":"yes","needs_vehicle":"no","locked":false,"checked_in":false,"elder":true,"wheelchair":false,"relative":false,"wishes":["lift"]},
+    {"guestID":"g36","name":"Anand Nair","family":"Nair","needs_room":"yes","needs_vehicle":"no","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+
+    {"guestID":"g37","name":"Priya Desai","family":"Desai","needs_room":"yes","needs_vehicle":"yes","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g38","name":"Nikhil Desai","family":"Desai","needs_room":"yes","needs_vehicle":"yes","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g39","name":"Kavya Desai","family":"Desai","needs_room":"yes","needs_vehicle":"yes","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g40","name":"Harsh Desai","family":"Desai","needs_room":"yes","needs_vehicle":"yes","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g41","name":"Smita Desai","family":"Desai","needs_room":"yes","needs_vehicle":"yes","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+
+    {"guestID":"g42","name":"Karan Verma","family":"Verma","needs_room":"yes","needs_vehicle":"no","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g43","name":"Sonia Verma","family":"Verma","needs_room":"yes","needs_vehicle":"no","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g44","name":"Ritesh Verma","family":"Verma","needs_room":"yes","needs_vehicle":"no","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+
+    {"guestID":"g45","name":"Priya Verma","family":"","needs_room":"yes","needs_vehicle":"no","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":["lift"],"gender":"female","sharing_preference":"same_gender"},
+    {"guestID":"g46","name":"Sneha Iyer","family":"","needs_room":"yes","needs_vehicle":"no","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":["lift"],"gender":"female","sharing_preference":"same_gender"},
+    {"guestID":"g47","name":"Aryan Khanna","family":"","needs_room":"yes","needs_vehicle":"yes","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[],"gender":"male","sharing_preference":"same_gender"},
+    {"guestID":"g48","name":"Kabir Malhotra","family":"","needs_room":"yes","needs_vehicle":"yes","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[],"gender":"male","sharing_preference":"same_gender"},
+    {"guestID":"g49","name":"Zara Khan","family":"","needs_room":"yes","needs_vehicle":"no","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[],"gender":"female","sharing_preference":"anyone"},
+
+    {"guestID":"g50","name":"Ravi Kumar","family":"","needs_room":"undecided","needs_vehicle":"undecided","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]}
   ],
   "rooms": [
-    {
-      "number": "101",
-      "capacity": 4,
-      "floor": 1,
-      "near_lift": false,
-      "nearby": [
-        "102"
-      ],
-      "available": true
-    },
-    {
-      "number": "102",
-      "capacity": 4,
-      "floor": 1,
-      "near_lift": true,
-      "nearby": [
-        "101",
-        "103"
-      ],
-      "available": true
-    },
-    {
-      "number": "103",
-      "capacity": 4,
-      "floor": 1,
-      "near_lift": false,
-      "nearby": [
-        "102",
-        "104"
-      ],
-      "available": true
-    },
-    {
-      "number": "104",
-      "capacity": 4,
-      "floor": 1,
-      "near_lift": false,
-      "nearby": [
-        "103",
-        "105"
-      ],
-      "available": true
-    },
-    {
-      "number": "105",
-      "capacity": 4,
-      "floor": 1,
-      "near_lift": false,
-      "nearby": [
-        "104"
-      ],
-      "available": true
-    },
-    {
-      "number": "106",
-      "capacity": 2,
-      "floor": 2,
-      "near_lift": true,
-      "nearby": [
-        "107"
-      ],
-      "available": true
-    },
-    {
-      "number": "107",
-      "capacity": 2,
-      "floor": 2,
-      "near_lift": false,
-      "nearby": [
-        "106",
-        "108"
-      ],
-      "available": true
-    },
-    {
-      "number": "108",
-      "capacity": 2,
-      "floor": 2,
-      "near_lift": false,
-      "nearby": [
-        "107"
-      ],
-      "available": true
-    }
+    {"number":"101","capacity":6,"floor":1,"near_lift":false,"nearby":["102"],"available":true},
+    {"number":"102","capacity":6,"floor":1,"near_lift":true,"nearby":["101","103"],"available":true},
+    {"number":"103","capacity":6,"floor":1,"near_lift":false,"nearby":["102","104"],"available":true},
+    {"number":"104","capacity":6,"floor":1,"near_lift":false,"nearby":["103","105"],"available":true},
+    {"number":"105","capacity":6,"floor":1,"near_lift":false,"nearby":["104","106"],"available":true},
+    {"number":"106","capacity":4,"floor":2,"near_lift":true,"nearby":["107"],"available":true},
+    {"number":"107","capacity":4,"floor":2,"near_lift":false,"nearby":["106","108"],"available":true},
+    {"number":"108","capacity":4,"floor":2,"near_lift":false,"nearby":["107","109"],"available":true},
+    {"number":"109","capacity":4,"floor":2,"near_lift":false,"nearby":["108"],"available":true},
+    {"number":"110","capacity":2,"floor":3,"near_lift":true,"nearby":["111"],"available":true},
+    {"number":"111","capacity":2,"floor":3,"near_lift":false,"nearby":["110","112"],"available":true},
+    {"number":"112","capacity":2,"floor":3,"near_lift":false,"nearby":["111"],"available":true},
+    {"number":"113","capacity":4,"floor":3,"near_lift":true,"nearby":["114"],"available":true},
+    {"number":"114","capacity":4,"floor":3,"near_lift":false,"nearby":["113"],"available":true}
   ],
   "vehicles": [
-    {
-      "name": "Car A",
-      "seats": 4,
-      "available": true,
-      "available_from": "14:00"
-    },
-    {
-      "name": "Car B",
-      "seats": 2,
-      "available": true,
-      "available_from": "18:00"
-    },
-    {
-      "name": "Car C",
-      "seats": 4,
-      "available": true,
-      "available_from": "20:00"
-    }
+    {"name":"Car A","seats":6,"available":true,"available_from":"13:00"},
+    {"name":"Car B","seats":4,"available":true,"available_from":"17:00"},
+    {"name":"Car C","seats":4,"available":true,"available_from":"19:45"}
   ],
   "event": {
-    "name": "Sangeet",
-    "place": "Rose Garden",
-    "start": "19:30"
+    "name":"Sangeet",
+    "place":"Rose Garden",
+    "start":"20:30"
   },
-  "arrival": "15:00",
-  "priority": [
-    "access",
-    "relative",
-    "other"
-  ],
-  "bride_room": "105"
+  "arrival":"14:00",
+  "priority":["access","relative","other"],
+  "bride_room":"105"
 }

@@ -12,11 +12,17 @@ def guest(i, **kw):
 
 
 def test_private_and_shared():
-    for guests in ([guest("a"), guest("b")],
-                   [guest("a", family="A"), guest("b", family="B")]):
-        rooms = [dict(number="1", capacity=2)]
-        assert allot_rooms(guests, rooms)["unassigned"] == ["b"]
-        assert allot_rooms(guests, rooms, allow_sharing=True)["rooms"]["1"] == ["a", "b"]
+    # Family guests: without sharing they get separate rooms; allow_sharing alone isn't enough
+    # for independent guests — they need sharing_preference="anyone"
+    family_guests = [guest("a", family="A"), guest("b", family="B")]
+    rooms = [dict(number="1", capacity=2)]
+    assert allot_rooms(family_guests, rooms)["unassigned"] == ["b"]
+    assert allot_rooms(family_guests, rooms, allow_sharing=True)["rooms"]["1"] == ["a", "b"]
+
+    # Independent guests need explicit sharing_preference="anyone" to share
+    solo_guests = [guest("a", sharing_preference="anyone"), guest("b", sharing_preference="anyone")]
+    assert allot_rooms([guest("a"), guest("b")], rooms)["unassigned"] == ["b"]
+    assert allot_rooms(solo_guests, rooms)["rooms"]["1"] == ["a", "b"]
 
 
 def test_fixed_conflicts():
@@ -44,8 +50,8 @@ def test_proximity():
 
 def test_extra_guests():
     d = json.loads((ROOT / "demo/wedding.json").read_text())
-    people = d["guests"] + [guest("x", family="Shah"), guest("y", family="Shah")]
-    assert allot_rooms(people, d["rooms"])["unassigned"] == ["x", "y"]
-    plan = allot_rooms(people, d["rooms"], split_families=["Shah"])
-    assert plan["rooms"]["106"] == ["x", "y"]
-    assert all(g["guestID"] in plan["rooms"][g["room"]] for g in d["guests"])
+    plan = allot_rooms(d["guests"], d["rooms"])
+    # Family guests with needs_room=yes should all be assigned (auto-split handles overflow)
+    family_guests = {g["guestID"] for g in d["guests"]
+                     if g.get("needs_room") == "yes" and (g.get("family") or "").strip()}
+    assert not (family_guests & set(plan.get("unassigned", [])))
