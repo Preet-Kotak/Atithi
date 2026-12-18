@@ -1,0 +1,30 @@
+#manage, #notice { max-width:1000px; margin:0 auto 1rem }
+#manage, .record-head, .record-actions { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap }
+#manage strong { margin-right:auto }
+#manage button, #record button, #record select, #record input {
+  font:inherit; color:inherit; padding:.62rem .8rem; border:1px solid #dfcabe; border-radius:8px; background:white;
+}
+#manage button, #record button { cursor:pointer; font-size:.92rem; font-weight:600 }
+#manage button:hover, #record button:hover { border-color:#b5451b }
+#manage .accent, #record .accent { background:#a13e18; color:white; border-color:#a13e18 }
+#record { margin:auto; width:min(94vw,570px); max-height:92dvh; overflow:auto; border:none; border-radius:16px; padding:1.4rem; color:inherit }
+#record::backdrop { background:#2b1c1999 }
+.record-head, .record-actions { justify-content:space-between }
+#record h2 { font-size:1.35rem }
+#record-fields { margin:1rem 0; display:grid; gap:1rem; grid-template-columns:repeat(2,minmax(0,1fr)) }
+#record label { font-size:.9rem; font-weight:600; overflow-wrap:anywhere }
+#record input:not([type=checkbox]), #record select { margin-top:.35rem; width:100%; font-weight:400 }
+#record input[type=checkbox] { accent-color:#a13e18; width:1rem; height:1rem; vertical-align:middle; margin-right:.4rem }
+#record .wide { grid-column:1/-1 }
+#record fieldset { padding:.8rem; border:1px solid #eddbd0; border-radius:8px; display:flex; gap:.9rem; flex-wrap:wrap; min-width:0 }
+#record legend { padding:0 .35rem; font-size:.9rem }
+#record-error, #record #remove { color:#aa291b }
+#record-error:not(:empty) { margin:1rem 0 }
+#record button:disabled { opacity:.55; cursor:wait }
+#save-record { margin-left:auto }
+#notice { color:#276044 }
+@media(max-width:560px) {
+  #manage strong { width:100% }
+  #manage button { flex:1 0 45% }
+  #record-fields { grid-template-columns:1fr }
+}

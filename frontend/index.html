@@ -305,6 +305,7 @@
       .trip-card { flex-direction: column; align-items: flex-start; }
     }
   </style>
+  <link rel="stylesheet" href="coordinator.css">
 </head>
 <body>
 
@@ -312,6 +313,30 @@
     <h1>🪔 Atithi</h1>
     <p>Wedding Room &amp; Vehicle Planner</p>
   </header>
+
+  <nav id="manage" aria-label="Coordinator tools">
+    <strong>Manage wedding</strong>
+    <button data-list="guests">Edit guest</button>
+    <button data-list="rooms">Edit room</button>
+    <button data-list="vehicles">Edit vehicle</button>
+    <button class="accent" data-list="guests" data-add>+ Add guest</button>
+  </nav>
+  <p id="notice" role="status"></p>
+  <dialog id="record" aria-labelledby="record-title">
+    <form id="record-form">
+      <div class="record-head">
+        <h2 id="record-title"></h2>
+        <button type="button" id="dismiss" aria-label="Close editor">×</button>
+      </div>
+      <div id="record-fields"></div>
+      <p id="record-error" role="alert"></p>
+      <div class="record-actions">
+        <button type="button" id="remove" hidden>Delete guest</button>
+        <button type="button" id="retry" hidden>Retry loading</button>
+        <button class="accent" id="save-record">Save changes</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- Warnings -->
   <div id="warnings-section" style="display:none">
@@ -395,6 +420,7 @@
 
   <div id="status">Loading plan…</div>
 
+  <script defer src="coordinator.js"></script>
   <script src="sharing.js"></script>
   <script>
     const API = "https://18nzkk6s01.execute-api.ap-southeast-2.amazonaws.com/default/hello";
@@ -405,27 +431,29 @@
     async function loadPlan() {
       const status = document.getElementById("status");
       try {
-        const res = await fetch(API);
+        const res = await fetch(API, {cache:"no-store"});
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         const plan = typeof data.body === "string" ? JSON.parse(data.body) : data;
         status.textContent = "";
         showPlan(plan);
         setSavedPlan(plan);
+        return true;
       } catch (err) {
         status.textContent = "Failed to load plan.";
         status.classList.add("error");
         console.error(err);
+        return false;
       }
     }
 
     function showPlan(plan) {
       // Clear everything
       ["rooms-grid","pending-list","unassigned-list","independent-list",
-       "trips-list","standby-box","vpending-list","warnings-list"]
+       "trips-list","standby-box","vpending-list","warnings-list","insights-inner"]
         .forEach(id => document.getElementById(id).replaceChildren());
       ["warnings-section","rooms-title","pending-title","unassigned-title",
-       "independent-title","sharing","trips-title","standby-title","vpending-title"]
+       "independent-title","sharing","trips-title","standby-title","vpending-title","insights-box"]
         .forEach(id => hide(id));
 
       // Warnings
@@ -509,7 +537,12 @@
           stats.forEach(s => {
             const div = document.createElement("div");
             div.className = "insight-stat";
-            div.innerHTML = `<span class="num">${s.num}</span><span class="label">${s.label}</span>`;
+            for (const [key, value] of Object.entries(s)) {
+              const span = document.createElement("span");
+              span.className = key;
+              span.textContent = value;
+              div.append(span);
+            }
             box.append(div);
           });
 
@@ -574,7 +607,10 @@
         const box = document.getElementById("standby-box");
         const div = document.createElement("div");
         div.className = "standby-box";
-        div.innerHTML = `<strong>${standby.car}</strong> · ${standby.seats} seats · Available from ${standby.available_from}<br><span style="font-size:0.82rem">${standby.note}</span>`;
+        const car = document.createElement("strong");
+        car.textContent = standby.car;
+        div.append(car, " · " + standby.seats + " seats · Available from " +
+          standby.available_from, document.createElement("br"), standby.note || "");
         box.append(div);
       }
 
@@ -595,7 +631,7 @@
     }
 
     const setSavedPlan = setupSharing();
-    loadPlan();
+    const initialLoad = loadPlan();
   </script>
 </body>
 </html>
