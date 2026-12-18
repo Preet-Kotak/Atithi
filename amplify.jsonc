@@ -2,11 +2,12 @@
   "name": "atithi",
   "env": {
     "production": {},
-    "preview": {}
+    "preview": {},
+    "test": {}
   },
   "deploy": {
-    "install": "npm install",
-    "build": "npm run build",
-    "output_directory": "dist"
+    "install": "true",
+    "build": "true",
+    "output_directory": "frontend"
   }
 }
