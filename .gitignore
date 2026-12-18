@@ -3,3 +3,6 @@ __pycache__/
 .pytest_cache/
 .env
 *.zip
+*.pdf
+PREET_TASKS.md
+response.json

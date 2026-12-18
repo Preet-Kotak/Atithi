@@ -162,7 +162,7 @@
         card.className = "card";
         card.innerHTML = `
           <h2>Room ${room}</h2>
-          <ul>${guests.map(g => `<li>${g}</li>`).join("")}</ul>
+          <ul>${guests.map(g => `<li>${g.name} <span style="color:#bbb;font-size:0.8rem">(${g.id})</span></li>`).join("")}</ul>
         `;
         grid.appendChild(card);
       });
@@ -172,10 +172,10 @@
       if (items.length === 0) return;
       document.getElementById(sectionId).style.display = "block";
       const list = document.getElementById(listId);
-      items.forEach(id => {
+      items.forEach(g => {
         const pill = document.createElement("span");
         pill.className = "pill" + (grey ? " grey" : "");
-        pill.textContent = id;
+        pill.textContent = g.name || g.id || g;
         list.appendChild(pill);
       });
     }
