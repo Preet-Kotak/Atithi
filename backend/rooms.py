@@ -4,8 +4,26 @@ from collections import defaultdict
 DEFAULT = ("access", "relative", "other")
 
 
+GENDERS = ("female", "male", "non_binary")
+PREFERENCES = ("private", "same_gender", "anyone", "undecided")
+
+
 def family(g):
-    return ("family", g["family"]) if g.get("family") else ("guest", g["guestID"])
+    name = (g.get("family") or "").strip()
+    return ("family", name) if name else ("guest", g["guestID"])
+
+
+def compatible(a, b, allow_sharing=False):
+    """Family sharing is a separate opt-in and never overrides solo consent."""
+    left, right = family(a), family(b)
+    if left[0] == "family" or right[0] == "family":
+        return left == right or (allow_sharing and left[0] == right[0])
+    choices = (a.get("sharing_preference"), b.get("sharing_preference"))
+    if choices == ("anyone", "anyone"):
+        return True
+    return (all(c in ("same_gender", "anyone") for c in choices)
+            and a.get("gender") in GENDERS and a.get("gender") == b.get("gender"))
+
 
 
 def tier(g):
@@ -33,8 +51,8 @@ def allot_rooms(guests, rooms, *, priority=DEFAULT, bride_room=None,
             return False
         if len(assigned.get(n, [])) + len(group) > room["capacity"]:
             return False
-        return allow_sharing or all(family(people[i]) == family(group[0])
-                                    for i in assigned.get(n, []))
+        return all(compatible(people[i], guest, allow_sharing)
+                   for i in assigned.get(n, []) for guest in group)
 
     def put(n, group):
         assigned[n].extend(g["guestID"] for g in group)
@@ -44,6 +62,11 @@ def allot_rooms(guests, rooms, *, priority=DEFAULT, bride_room=None,
     for g in ordered:
         key = g["guestID"]
         n = str(g.get("room") or "")
+        if family(g)[0] == "guest" and g.get("needs_room") == "yes":
+            choice = g.get("sharing_preference", "private")
+            if choice not in PREFERENCES or choice == "undecided" or (
+                    choice == "same_gender" and g.get("gender") not in GENDERS):
+                warnings.append(f"{key}: confirm sharing details. Private room required for now.")
         fixed = g.get("locked") or g.get("checked_in")
         if fixed and (n or g.get("needs_room") == "yes"):
             if g.get("needs_room") != "yes" or not fits(n, [g]):
@@ -148,8 +171,10 @@ def allot_rooms(guests, rooms, *, priority=DEFAULT, bride_room=None,
                 count = count - 1 if split else 0
             if not count:
                 unassigned.extend(g["guestID"] for g in group)
-                warnings.append(f"{group[0].get('family') or group[0]['guestID']}: "
-                                f"no eligible room for {len(group)} together")
+                if family(group[0])[0] == "guest":
+                    warnings.append(f"{group[0]['guestID']}: no free room or compatible roommate")
+                else:
+                    warnings.append(f"{group[0]['family']}: no eligible room for {len(group)} together")
                 break
             n = min((n for n in options if fits(n, group[:count])), key=score)
             put(n, group[:count])

@@ -16,7 +16,11 @@ def test_private_and_shared():
                    [guest("a", family="A"), guest("b", family="B")]):
         rooms = [dict(number="1", capacity=2)]
         assert allot_rooms(guests, rooms)["unassigned"] == ["b"]
-        assert allot_rooms(guests, rooms, allow_sharing=True)["rooms"]["1"] == ["a", "b"]
+        result = allot_rooms(guests, rooms, allow_sharing=True)
+        if guests[0].get("family"):
+            assert result["rooms"]["1"] == ["a", "b"]
+        else:
+            assert result["unassigned"] == ["b"]
 
 
 def test_fixed_conflicts():

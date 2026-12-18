@@ -42,3 +42,22 @@ python -m pytest
 
 - Claude (Anthropic) — project planning, starter code
 - Kiro (AWS) — development assistance ([@Preet-Kotak](https://github.com/Preet-Kotak))
+
+## Independent guest sharing
+
+Leave family blank for an independent guest. Store the optional string attributes
+`gender` (female, male, non_binary or prefer_not_to_say) and `sharing_preference`
+(private, same_gender, anyone or undecided) on the guest record. The existing
+scripts/load_data.py importer passes these through without a schema migration.
+Missing preferences default to private. Undecided or incomplete same-gender choices
+require confirmation and a private room. Everyone in a room must be compatible.
+The family sharing override never applies to independent guests.
+
+The coordinator can preview different confirmed choices when independent guests
+need rooms. Deploy backend/rooms.py with backend/lambda_function.py and publish
+both frontend files together. Enable POST and OPTIONS on the existing API Gateway
+route with CORS for the frontend. GET remains compatible with the old screen.
+POST accepts {"sharing":[{"guestID":"g21","gender":"female","sharing_preference":"same_gender"}]}.
+The public endpoint never saves overrides or returns raw gender and preference fields.
+Use fictional data only. The original fixture contains only families, so the sharing
+panel stays hidden until an independent guest needs a room.
