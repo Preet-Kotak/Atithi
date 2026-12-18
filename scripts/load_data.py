@@ -111,3 +111,9 @@ print(f"  Rooms:    {len(data['rooms'])}")
 print(f"  Vehicles: {len(data['vehicles'])}")
 print(f"  Arrival:  {data['arrival']}")
 print(f"  Event:    {data['event']['name']} at {data['event']['place']}, {data['event']['start']}")
+
+# ── Proposals table ───────────────────────────────────────────────────────────
+proposals_table = get_or_create_table("proposals", "proposal_id")
+print("Wiping proposals table...")
+wipe_table(proposals_table)
+print("Proposals table ready (empty).")

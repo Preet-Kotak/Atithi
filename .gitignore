@@ -5,4 +5,11 @@ __pycache__/
 *.zip
 *.pdf
 PREET_TASKS.md
+PREET_NIGHT.md
+SAI_NIGHT.md
+KRISH_NIGHT.md
+NIGHT_PLAN.md
+TEAM_PLAN.html
 response.json
+scripts/debug_standby.py
+scripts/debug_trips.py
