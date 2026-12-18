@@ -1,48 +1,121 @@
-def allot_rooms(guests, rooms):
-    """
-    Allot rooms to guests.
+"""Pure room planner. No AWS imports or writes."""
+from collections import defaultdict
 
-    Rules:
-    - Guests with needs_room = "no" are skipped.
-    - Guests with needs_room = "undecided" go to pending.
-    - Different families don't share a room.
-    - No room exceeds its capacity.
-    - Guests with no room available go to unassigned.
+DEFAULT = ("access", "relative", "other")
 
-    Returns a dict with keys: rooms, pending, unassigned.
-    """
-    result = {"rooms": {}, "pending": [], "unassigned": []}
 
-    # Group guests by family, only those who need a room
-    families = {}
-    for guest in guests:
-        needs = guest.get("needs_room")
-        if needs == "undecided":
-            result["pending"].append(guest["guestID"])
-            continue
-        if needs != "yes":
-            continue
-        family = guest.get("family", "__no_family__")
-        families.setdefault(family, []).append(guest["guestID"])
+def family(g):
+    return ("family", g["family"]) if g.get("family") else ("guest", g["guestID"])
 
-    # Sort families largest first so big groups get placed first
-    sorted_families = sorted(families.items(), key=lambda x: len(x[1]), reverse=True)
 
-    # Track remaining capacity for each room
-    remaining = {r["number"]: r["capacity"] for r in rooms}
+def tier(g):
+    if g.get("elder") or g.get("wheelchair"):
+        return "access"
+    return "relative" if g.get("relative") else "other"
 
-    for family, member_ids in sorted_families:
-        size = len(member_ids)
-        # Find the smallest room that fits the whole family
-        fit = None
-        for room_number, cap in sorted(remaining.items(), key=lambda x: x[1]):
-            if cap >= size:
-                fit = room_number
+
+def allot_rooms(guests, rooms, *, priority=DEFAULT, bride_room=None,
+                allow_sharing=False, split_families=()):
+    """Pass approved room numbers as guest.room. Fail closed on protected conflicts."""
+    if sorted(priority) != sorted(DEFAULT):
+        raise ValueError("Expected access, relative and other once each")
+    inventory = {str(r["number"]): r for r in rooms}
+    people = {g["guestID"]: g for g in guests}
+    if len(people) != len(guests) or len(inventory) != len(rooms):
+        raise ValueError("Duplicate guest or room ID")
+    assigned = defaultdict(list)
+    pending, unassigned, conflicts, warnings = [], [], [], []
+    waiting = defaultdict(list)
+
+    def fits(n, group):
+        room = inventory.get(n)
+        if not room or not room.get("available", True):
+            return False
+        if len(assigned.get(n, [])) + len(group) > room["capacity"]:
+            return False
+        return allow_sharing or all(family(people[i]) == family(group[0])
+                                    for i in assigned.get(n, []))
+
+    def put(n, group):
+        assigned[n].extend(g["guestID"] for g in group)
+
+    ordered = sorted(guests, key=lambda g: (not (g.get("locked") or g.get("checked_in")),
+                                            str(g["guestID"])))
+    for g in ordered:
+        key = g["guestID"]
+        n = str(g.get("room") or "")
+        fixed = g.get("locked") or g.get("checked_in")
+        if fixed and (n or g.get("needs_room") == "yes"):
+            if g.get("needs_room") != "yes" or not fits(n, [g]):
+                conflicts.append(f"{key}: protected room {n or 'missing'} needs review")
+                unassigned.append(key)
+            else:
+                put(n, [g])
+        elif g.get("needs_room") == "undecided":
+            pending.append(key)
+        elif g.get("needs_room") == "yes":
+            if fits(n, [g]):
+                put(n, [g])
+            else:
+                waiting[family(g)].append(g)
+
+    def issues(g, n):
+        r = inventory[n]
+        for wish in g.get("wishes", []):
+            if wish == "lift":
+                ok = r.get("near_lift")
+            elif wish == "lower":
+                floors = [x["floor"] for x in rooms if x.get("floor") is not None
+                          and x.get("available", True)]
+                ok = None if r.get("floor") is None else r["floor"] == min(floors)
+            elif wish in ("bride", "family"):
+                targets = ({str(bride_room)} if str(bride_room) in inventory else set())
+                if wish == "family":
+                    targets = {room for room, ids in assigned.items()
+                               if g.get("near_family") and any(
+                                   people[i].get("family") == g["near_family"] for i in ids)}
+                ok = None if not targets or r.get("nearby") is None else bool(
+                    targets.intersection([n, *map(str, r["nearby"])]))
+            else:
+                ok = None
+            if not ok:
+                reason = "missing details" if ok is None else f"room {n} does not match"
+                yield f"{g['guestID']} / {wish}: {reason}"
+
+    def order(group):
+        return (min(priority.index(tier(g)) for g in group), -len(group),
+                any("family" in g.get("wishes", []) for g in group), str(group[0]["guestID"]))
+
+    for group in sorted(waiting.values(), key=order):
+        occupied = [n for n, ids in assigned.items()
+                    if any(family(people[i]) == family(group[0]) for i in ids)]
+        split = group[0].get("family") in split_families
+        while group:
+            def score(n):
+                counts = tuple(sum(len(list(issues(g, n))) for g in group if tier(g) == t)
+                               for t in priority)
+                return (n not in occupied, counts,
+                        inventory[n]["capacity"] - len(assigned.get(n, [])), n)
+
+            options = [n for n in inventory if split or not occupied or n in occupied]
+            count = len(group)
+            while count and not any(fits(n, group[:count]) for n in options):
+                count = count - 1 if split else 0
+            if not count:
+                unassigned.extend(g["guestID"] for g in group)
+                warnings.append(f"{group[0].get('family') or group[0]['guestID']}: "
+                                f"no eligible room for {len(group)} together")
                 break
-        if fit:
-            result["rooms"].setdefault(fit, []).extend(member_ids)
-            remaining[fit] -= size
-        else:
-            result["unassigned"].extend(member_ids)
+            n = min((n for n in options if fits(n, group[:count])), key=score)
+            put(n, group[:count])
+            group = group[count:]
 
+    for n, ids in assigned.items():
+        for key in ids:
+            warnings.extend(issues(people[key], n))
+    result = dict(rooms=dict(assigned), pending=pending, unassigned=unassigned)
+    if conflicts:
+        result["conflicts"] = conflicts
+    if warnings:
+        result["warnings"] = warnings
     return result
