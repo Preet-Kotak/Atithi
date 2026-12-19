@@ -325,9 +325,33 @@
     <button data-list="rooms">Edit room</button>
     <button data-list="vehicles">Edit vehicle</button>
     <button data-list="guests" data-add>+ Add guest</button>
+    <button data-list="rooms" data-add>+ Add room</button>
+    <button data-list="vehicles" data-add>+ Add vehicle</button>
+    <button data-list="events">Manage events</button>
     <button class="accent" id="open-replan">Replan</button>
   </nav>
   <p id="notice" role="status"></p>
+  <div id="tools">
+    <details id="directory"><summary>Find guests</summary>
+      <input id="search-guests" type="search" aria-label="Search guests" placeholder="Name, family, ID or room">
+      <select id="guest-filter" aria-label="Filter guests">
+        <option value="">All guests</option><option value="locked">Locked</option>
+        <option value="checked_in">Checked in</option><option value="elder">Elders</option>
+        <option value="wheelchair">Wheelchair users</option><option value="solo">Independent</option>
+        <option value="pending">Undecided</option><option value="unassigned">Unassigned</option>
+      </select>
+      <div id="guest-results"></div>
+    </details>
+    <details id="capacity"><summary>Spare capacity</summary><div id="capacity-data"></div></details>
+    <details id="problems"><summary>Problems</summary><div id="problem-data"></div></details>
+    <details id="history"><summary>Proposal history</summary>
+      <select id="history-filter" aria-label="Filter proposal history">
+        <option value="">All statuses</option><option>pending</option><option>approved</option><option>rejected</option>
+      </select>
+      <button id="reload-history">Refresh</button>
+      <div id="history-data"></div>
+    </details>
+  </div>
   <section id="drafts" hidden aria-labelledby="draft-title">
     <h2 id="draft-title">Ready to send — paste into WhatsApp</h2>
     <p>Review each draft before copying. No messages are sent automatically.</p>
@@ -465,6 +489,7 @@
   <div id="status">Loading plan…</div>
 
   <script defer src="coordinator.js"></script>
+  <script defer src="tools.js"></script>
   <script defer src="replan.js"></script>
   <script src="sharing.js"></script>
   <script>
@@ -485,6 +510,7 @@
         status.textContent = "";
         showPlan(plan);
         setSavedPlan(plan);
+        window.weddingTools?.refresh(plan);
         return plan;
       } catch (err) {
         status.textContent = "Failed to load plan.";
@@ -495,6 +521,7 @@
     }
 
     function showPlan(plan) {
+      window.visibleWedding = plan;
       // Clear everything
       ["rooms-grid","pending-list","unassigned-list","independent-list",
        "trips-list","standby-box","vpending-list","warnings-list","insights-inner"]
@@ -525,6 +552,7 @@
           const capacity = data.capacity || guests.length;
           const card = document.createElement("div");
           card.className = "card";
+          card.dataset.room = room;
           const h2 = document.createElement("h2");
           h2.textContent = "Room " + room;
           const cap = document.createElement("span");
@@ -533,6 +561,7 @@
           const ul = document.createElement("ul");
           guests.forEach(g => {
             const li = document.createElement("li");
+            li.dataset.guest = g.id || g.guestID || g;
             li.textContent = g.name || g.id || g;
             ul.append(li);
           });
@@ -540,6 +569,8 @@
           grid.append(card);
         });
       }
+
+      window.weddingTools?.decorate();
 
       // Pending rooms
       renderPills("pending-list", "pending-title", plan.pending || [], "pill-pending");
