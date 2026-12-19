@@ -185,6 +185,7 @@ def _build_plan_snapshot(guests, rooms, vehicles, arrival_time, trip_input,
         "meta": {
             "arrival_time": arrival_time,
             "trip_input":   trip_input,
+            **({"events": trip_input} if isinstance(trip_input, list) else {"event_start": trip_input}),
         },
     }
 

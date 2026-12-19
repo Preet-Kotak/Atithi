@@ -76,6 +76,7 @@ async function coordinatorRequest(path, method = "GET", data, signal) {
       }
       field("Name", "name", "text", true);
       field("Family (optional)", "family");
+      field("Wedding side", "side", ["", "bride", "groom"]);
       field("Needs room", "needs_room", needs, true);
       field("Needs vehicle", "needs_vehicle", needs, true);
       field("Elder", "elder", "checkbox");

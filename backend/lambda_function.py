@@ -184,6 +184,7 @@ def lambda_handler(event, context):
             "guestID":           gid,
             "name":              body.get("name"),
             "family":            body.get("family", ""),
+            "side":              body.get("side", ""),
             "needs_room":        body.get("needs_room", "undecided"),
             "needs_vehicle":     body.get("needs_vehicle", "undecided"),
             "room":              body.get("room", ""),
@@ -516,13 +517,14 @@ def lambda_handler(event, context):
             "version":      config_items.get("version", "1"),
         }
 
+        config.update({k: config_items[k] for k in ("events", "groom_room") if k in config_items})
         result = propose_replan(change, guests, rooms, vehicles, config)
 
         if "error" in result:
             return respond(400, result)
 
         # Strip internal keys before storing and returning
-        internal_keys = ["_new_guests", "_new_arrival", "_new_event", "_new_vehicles", "_new_rooms"]
+        internal_keys = ["_new_guests", "_new_arrival", "_new_event", "_new_trip_input", "_new_vehicles", "_new_rooms"]
         to_store = {k: v for k, v in result.items()}
 
         # Store proposal in DynamoDB
@@ -561,18 +563,20 @@ def lambda_handler(event, context):
             return respond(404, {"error": "Proposal not found"})
         item = fix(item)
 
-        if item.get("status") == "approved":
-            return respond(409, {"error": "Proposal already approved"})
+        if item.get("status") != "pending" or item.get("can_approve") is not True:
+            return respond(409, {"error": "Proposal is closed or has unresolved conflicts"})
 
         # Version check
         current_version = int(config_items.get("version", 1))
-        if base_version != current_version:
+        if base_version != current_version or base_version != int(item.get("base_version", -1)):
             return respond(409, {"error": "Plan was updated by someone else. Refresh and try again."})
 
         # Apply new state to DynamoDB
         new_guests   = item["_new_guests"]
         new_arrival  = item["_new_arrival"]
-        new_event    = item["_new_event"]
+        new_event = item.get("_new_trip_input", item.get("_new_event"))
+        if new_event is None:
+            return respond(409, {"error": "Preview the change again"})
         new_vehicles = item["_new_vehicles"]
 
         def to_decimal(obj):
@@ -609,9 +613,17 @@ def lambda_handler(event, context):
             for v in new_vehicles:
                 batch.put_item(Item=to_decimal(v))
 
+        updated_rooms = item.get("_new_rooms", rooms)
+        for room in updated_rooms:
+            if room not in rooms:
+                rooms_table.put_item(Item=to_decimal(room))
+
         # Update config arrival_time and event_start
         config_table.put_item(Item={"key": "arrival_time", "value": new_arrival})
-        config_table.put_item(Item={"key": "event_start",  "value": new_event})
+        if isinstance(new_event, list):
+            config_table.put_item(Item={"key": "events", "value": json.dumps(new_event)})
+        else:
+            config_table.put_item(Item={"key": "event_start", "value": new_event})
 
         # Increment version
         new_version = current_version + 1
@@ -630,7 +642,7 @@ def lambda_handler(event, context):
         fresh_guests   = fix(guests_table.scan()["Items"])
         fresh_vehicles = fix(vehicles_table.scan()["Items"])
         fresh_config   = {i["key"]: i["value"] for i in config_table.scan()["Items"]}
-        return respond(200, build_plan(fresh_guests, rooms, fresh_vehicles, fresh_config))
+        return respond(200, build_plan(fresh_guests, updated_rooms, fresh_vehicles, fresh_config))
 
     # ── POST /reject ──────────────────────────────────────────────────────────
     if path.endswith("/reject") and method == "POST":

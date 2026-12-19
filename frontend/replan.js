@@ -147,9 +147,13 @@
         Object.fromEntries(Array.from(group.elements, el => [el.name, el.value.trim()])
           .filter(([key]) => key)));
       if (!new_guests.length || new_guests.some(g => !g.name)) throw Error("Enter each new guest’s name.");
+      for (const guest of new_guests) {
+        for (const key of ["elder","wheelchair","relative"]) guest[key] = guest[key] === "true";
+        guest.wishes = guest.wishes.split(",").map(w => w.trim()).filter(Boolean);
+      }
       return {change_type:kind.value, new_guests};
     }
-    if (data.guest_ids) data.guest_ids = [data.guest_ids];
+    if (kind.value === "cancelled_guest") data.guest_ids = new FormData(form).getAll("guest_ids");
     return data;
   }
 
