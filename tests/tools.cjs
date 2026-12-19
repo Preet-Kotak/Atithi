@@ -15,15 +15,17 @@ const assert = require("node:assert/strict");
   try {
     const page = await browser.newPage({viewport:{width:390,height:844}});
     page.setDefaultTimeout(4000);
-    let legacy = true;
+    let legacy = true, stale = false, applied = 0;
     const errors = [];
     page.on("pageerror", err => errors.push(err.message));
     await page.route("https://**/*", async route => {
       const req = route.request(), path = new URL(req.url()).pathname;
       // Older deployments return the ordinary plan for unknown GET routes.
       const target = legacy && /\/(summary|proposals)$/.test(path) ? "/default/hello" : path;
+      const apply = req.method() === "POST" && req.postDataJSON()?.action === "apply_sharing";
+      if (apply) applied++;
       const response = new Promise(resolve => pending.push(resolve));
-      server.stdin.write(JSON.stringify({path:target,body:req.postData(),httpMethod:req.method()})+"\n");
+      server.stdin.write(JSON.stringify({path:target,stale:apply && stale,body:req.postData(),httpMethod:req.method()})+"\n");
       const {statusCode, body, headers} = await response;
       await route.fulfill({status:statusCode,body,headers});
     });
@@ -41,6 +43,47 @@ const assert = require("node:assert/strict");
     await page.getByText(/free beds across/).waitFor();
     await page.click("#history summary");
     await page.getByText(/Proposal history unavailable/).waitFor();
+    // Load the existing preference, stage an edit, then prove discard never writes.
+    await page.click("#sharing > summary");
+    const selectSolo = async id => {
+      await page.selectOption("#solo",id);
+      await page.waitForFunction(() => !document.querySelector("#solo").disabled);
+    };
+    await selectSolo("g45");
+    assert.equal(await page.inputValue("#choice"),"same_gender");
+    await page.selectOption("#choice","private");
+    await page.click("#preferences button");
+    await page.click("#preview");
+    await page.waitForSelector("#sharing-review");
+    assert.match(await page.innerText("#sharing-diff"),/Room/);
+    await page.click("#discard");
+    assert.equal(applied,0);
+    await selectSolo("g45");
+    assert.equal(await page.inputValue("#choice"),"same_gender");
+    for (const [id,choice] of [["g45","private"],["g46","anyone"]]) {
+      await selectSolo(id);
+      await page.selectOption("#choice",choice);
+      await page.click("#preferences button");
+    }
+    await page.click("#preview");
+    stale = true;
+    await page.click("#apply-sharing");
+    await page.getByText(/plan changed.*preview again/i).waitFor();
+    assert(await page.isHidden("#apply-sharing"));
+    stale = false;
+    await page.click("#preview");
+    await page.locator("#apply-sharing").evaluate(b => {b.click();b.click();});
+    await page.getByText(/Sharing preferences saved/).waitFor();
+    assert.equal(applied,2);
+    await page.reload();
+    await page.click("#sharing > summary");
+    for (const [id,choice] of [["g45","private"],["g46","anyone"]]) {
+      await selectSolo(id);
+      assert.equal(await page.inputValue("#choice"),choice);
+      assert.equal(await page.inputValue("#gender"),"female");
+    }
+    assert.equal(await page.locator('[data-room="110"] [data-guest="g45"]').count(),1);
+    assert.equal(await page.locator('[data-room="110"] [data-guest="g46"]').count(),0);
     await page.click("#directory summary");
     await page.fill("#search-guests","Neha Shah");
     await click("Edit Neha Shah");

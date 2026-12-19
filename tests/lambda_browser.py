@@ -47,7 +47,30 @@ tables = {
     ]),
     "proposals": Table("proposal_id"),
 }
-sys.modules["boto3"] = SimpleNamespace(resource=lambda *a, **kw: SimpleNamespace(Table=tables.get))
+
+def transact_write_items(TransactItems):
+    """Apply the sharing transaction to test records without contacting AWS."""
+    updates = [action["Update"] for action in TransactItems]
+    config = updates[0]
+    assert config["TableName"] == "config"
+    version = tables["config"].rows["version"]
+    assert config["ExpressionAttributeValues"][":current"]["S"] == version["value"]
+    new_guests = deepcopy(tables["guests"].rows)
+    for update in updates[1:]:
+        assert update["TableName"] == "guests"
+        guest = new_guests[update["Key"]["guestID"]["S"]]
+        assert not guest.get("family") and guest["needs_room"] == "yes"
+        values = update["ExpressionAttributeValues"]
+        guest["gender"] = values[":gender"]["S"]
+        guest["sharing_preference"] = values[":pref"]["S"]
+    tables["guests"].rows = new_guests
+    version["value"] = config["ExpressionAttributeValues"][":next"]["S"]
+
+
+sys.modules["boto3"] = SimpleNamespace(
+    resource=lambda *a, **kw: SimpleNamespace(Table=tables.get),
+    client=lambda *a, **kw: SimpleNamespace(transact_write_items=transact_write_items),
+)
 from lambda_function import lambda_handler
 
 for line in sys.stdin:

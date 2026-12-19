@@ -453,12 +453,17 @@
             <option value="anyone">Anyone</option>
             <option value="undecided">Undecided</option>
           </select></label>
-          <button>Save choice</button>
+          <button>Stage choice</button>
         </form>
         <ul id="choices"></ul>
         <button id="preview" disabled>Preview plan</button>
         <button id="discard">Discard</button>
-        <p id="feedback"></p>
+        <p id="feedback" role="status"></p>
+        <div id="sharing-review" hidden>
+          <h4>Room changes</h4>
+          <ul id="sharing-diff"></ul>
+          <button id="apply-sharing" disabled>Apply changes</button>
+        </div>
         <div id="example-rooms"></div>
       </div>
     </div>
@@ -513,7 +518,7 @@
         const plan = typeof data.body === "string" ? JSON.parse(data.body) : data;
         status.textContent = "";
         showPlan(plan);
-        setSavedPlan(plan);
+        await setSavedPlan(plan);
         window.weddingTools?.refresh(plan);
         return plan;
       } catch (err) {

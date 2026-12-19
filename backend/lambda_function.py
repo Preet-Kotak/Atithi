@@ -1,8 +1,9 @@
 import json
+import hashlib
 from decimal import Decimal
 import boto3
 import uuid as uuid_module
-from rooms import allot_rooms
+from rooms import GENDERS, PREFERENCES, allot_rooms
 from trips import plan_trips
 from replan import propose_replan
 
@@ -93,6 +94,43 @@ def build_plan(guests, rooms, vehicles, config_items):
             "event_start":  event_start,
         },
     }
+
+
+def sharing_token(guests, rooms, edits, config):
+    """Detect changes since preview, independent of DynamoDB scan order."""
+    state = [sorted(guests, key=lambda g: g["guestID"]),
+             sorted(rooms, key=lambda r: str(r["number"])), edits,
+             config.get("version"), config.get("bride_room")]
+    return hashlib.sha256(json.dumps(state, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def save_sharing(edits, config):
+    """Write preferences and advance the plan version in one DynamoDB transaction."""
+    version = config.get("version")
+    values = {":next": {"S": str(int(version or 1) + 1)}}
+    condition = "attribute_not_exists(#v)"
+    if version is not None:
+        condition = "#v = :current"
+        values[":current"] = {"S" if isinstance(version, str) else "N": str(version)}
+    writes = [{"Update": {
+        "TableName": "config", "Key": {"key": {"S": "version"}},
+        "ConditionExpression": condition, "UpdateExpression": "SET #v = :next",
+        "ExpressionAttributeNames": {"#v": "value"}, "ExpressionAttributeValues": values,
+    }}]
+    for gid, choice in edits.items():
+        writes.append({"Update": {
+            "TableName": "guests", "Key": {"guestID": {"S": gid}},
+            "ConditionExpression": "attribute_exists(guestID) AND needs_room = :yes AND "
+                                   "(attribute_not_exists(#f) OR #f = :blank OR #f = :null)",
+            "UpdateExpression": "SET gender = :gender, sharing_preference = :pref",
+            "ExpressionAttributeNames": {"#f": "family"},
+            "ExpressionAttributeValues": {
+                ":gender": {"S": choice["gender"]}, ":pref": {"S": choice["sharing_preference"]},
+                ":yes": {"S": "yes"}, ":blank": {"S": ""}, ":null": {"NULL": True},
+            },
+        }})
+    client = boto3.client("dynamodb", region_name="ap-southeast-2")
+    client.transact_write_items(TransactItems=writes)
 
 
 def lambda_handler(event, context):
@@ -614,28 +652,46 @@ def lambda_handler(event, context):
 
         return respond(200, {"message": "Proposal rejected. No changes made."})
 
-    # ── POST /hello (sharing preview) ─────────────────────────────────────────
-    if method == "POST":
+    # Only an explicit apply request to /hello can persist a sharing preview.
+    if method == "POST" and path.rstrip("/") == "/hello":
         try:
-            body    = json.loads(event.get("body") or "{}")
-            sharing = body.get("sharing", [])
+            body = json.loads(event.get("body") or "{}")
         except (json.JSONDecodeError, TypeError):
             return respond(400, {"error": "Invalid JSON body"})
-
+        sharing = body.get("sharing") if isinstance(body, dict) else None
+        if not isinstance(sharing, list) or not 1 <= len(sharing) <= 99:
+            return respond(400, {"error": "Choose 1 to 99 independent guests."})
         people = {g["guestID"]: g for g in guests}
-        for override in sharing:
-            gid = override.get("guestID")
-            if gid not in people:
-                return respond(400, {"error": f"Unknown guestID: {gid}"})
-            if (people[gid].get("family") or "").strip():
-                return respond(400, {"error": f"{gid} belongs to a family and cannot use sharing overrides"})
+        edits = {}
+        for change in sharing:
+            gid = change.get("guestID") if isinstance(change, dict) else None
+            guest = people.get(gid) if isinstance(gid, str) else None
+            if not guest or gid in edits or (guest.get("family") or "").strip() or guest.get("needs_room") != "yes":
+                return respond(400, {"error": "Choose distinct independent guests who need rooms."})
+            gender = change.get("gender", "prefer_not_to_say")
+            pref = change.get("sharing_preference")
+            if gender not in (*GENDERS, "prefer_not_to_say") or pref not in PREFERENCES:
+                return respond(400, {"error": "Invalid gender or sharing preference."})
+            edits[gid] = {"gender": gender, "sharing_preference": pref}
 
-        overrides      = {o["guestID"]: o for o in sharing}
-        preview_guests = [{**g, **overrides[g["guestID"]]} if g["guestID"] in overrides else g
-                          for g in guests]
-
-        plan = build_plan(preview_guests, rooms, vehicles, config_items)
-        plan["sharing_preview"] = True
+        token = sharing_token(guests, rooms, edits, config_items)
+        updated = [{**g, **edits.get(g["guestID"], {})} for g in guests]
+        plan = build_plan(updated, rooms, vehicles, config_items)
+        if body.get("action") == "apply_sharing":
+            if body.get("preview_token") != token:
+                return respond(409, {"error": "The plan changed. Refresh and preview again."})
+            if plan.get("conflicts"):
+                return respond(409, {"error": "Resolve protected room conflicts first."})
+            try:
+                save_sharing(edits, config_items)
+            except Exception as exc:
+                code = getattr(exc, "response", {}).get("Error", {}).get("Code")
+                if code == "TransactionCanceledException":
+                    return respond(409, {"error": "Update cancelled. Refresh and preview again."})
+                print("Sharing transaction failed:", code or type(exc).__name__)
+                return respond(503, {"error": "Could not confirm the save. Refresh before retrying."})
+            return respond(200, {"sharing_saved": True, "count": len(edits)})
+        plan.update(sharing_preview=True, preview_token=token)
         return respond(200, plan)
 
     # ── GET: saved plan ───────────────────────────────────────────────────────
