@@ -1,5 +1,10 @@
 {
   "version": 1,
+  "events": [
+    {"name": "Mehendi",  "place": "Courtyard",   "start": "15:00", "travel_minutes": 20},
+    {"name": "Sangeet",  "place": "Rose Garden", "start": "20:30", "travel_minutes": 30},
+    {"name": "Wedding",  "place": "Main Hall",   "start": "08:00", "travel_minutes": 25}
+  ],
   "guests": [
     {"guestID":"g1","name":"Neha Shah","family":"Shah","needs_room":"yes","needs_vehicle":"yes","room":"101","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
     {"guestID":"g2","name":"Ravi Shah","family":"Shah","needs_room":"yes","needs_vehicle":"yes","room":"101","locked":false,"checked_in":false,"elder":false,"wheelchair":false,"relative":false,"wishes":[]},
