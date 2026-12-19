@@ -310,6 +310,7 @@
     }
   </style>
   <link rel="stylesheet" href="coordinator.css">
+  <link rel="stylesheet" href="replan.css">
 </head>
 <body>
 
@@ -323,9 +324,40 @@
     <button data-list="guests">Edit guest</button>
     <button data-list="rooms">Edit room</button>
     <button data-list="vehicles">Edit vehicle</button>
-    <button class="accent" data-list="guests" data-add>+ Add guest</button>
+    <button data-list="guests" data-add>+ Add guest</button>
+    <button class="accent" id="open-replan">Replan</button>
   </nav>
   <p id="notice" role="status"></p>
+  <dialog id="replan" aria-labelledby="rp-title">
+    <div class="rp-head">
+      <h2 id="rp-title">Plan a change</h2>
+      <button type="button" id="rp-close" aria-label="Close preview">×</button>
+    </div>
+    <form id="rp-form">
+      <p>Preview the impact before changing the saved wedding plan.</p>
+      <label>What changed?
+        <select name="change_type" id="rp-kind">
+          <option value="late_arrival">Late arrival</option>
+          <option value="extra_guests">Extra guests</option>
+          <option value="cancelled_guest">Guest cancellation</option>
+          <option value="vehicle_breakdown">Vehicle breakdown</option>
+          <option value="room_unavailable">Room unavailable</option>
+          <option value="event_time_change">Event time change</option>
+        </select>
+      </label>
+      <div id="rp-fields"></div>
+      <p id="rp-error" role="alert"></p>
+      <button type="button" id="rp-retry" hidden>Retry loading</button>
+      <button class="primary" id="rp-submit">Preview changes</button>
+    </form>
+    <section id="rp-review" hidden>
+      <div id="rp-result"></div>
+      <div class="rp-actions">
+        <button id="rp-edit">Edit change</button>
+        <button id="rp-approve" disabled>Approve plan</button>
+      </div>
+    </section>
+  </dialog>
   <dialog id="record" aria-labelledby="record-title">
     <form id="record-form">
       <div class="record-head">
@@ -425,6 +457,7 @@
   <div id="status">Loading plan…</div>
 
   <script defer src="coordinator.js"></script>
+  <script defer src="replan.js"></script>
   <script src="sharing.js"></script>
   <script>
     const API = "https://18nzkk6s01.execute-api.ap-southeast-2.amazonaws.com/default/hello";

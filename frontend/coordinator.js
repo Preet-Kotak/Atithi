@@ -1,6 +1,25 @@
-// CRUD routes are siblings of /hello. Keep the stage and host in one place.
-(() => {
+async function coordinatorRequest(path, method = "GET", data, signal) {
   const base = API.replace(/\/hello\/?$/, "");
+  const res = await fetch(base + "/" + path, {
+    method, signal, cache:"no-store",
+    ...(data ? {headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)} : {})
+  });
+  const text = await res.text();
+  if (res.status === 404 && method === "GET")
+    throw Error("The /" + path + " endpoint is unavailable. No changes saved.");
+  let raw, result;
+  try {
+    raw = text ? JSON.parse(text) : {};
+    result = typeof raw.body === "string" && raw.body ? JSON.parse(raw.body) : raw;
+  } catch {
+    throw Error("Unexpected API response. Check the plan before retrying.");
+  }
+  if (!res.ok || raw?.statusCode >= 400 || result?.error || result?.sharing_preview)
+    throw Error(result?.error || result?.message || "The data API did not confirm this request.");
+  return result;
+}
+
+(() => {
   const byId = id => document.getElementById(id);
   const dialog = byId("record"), form = byId("record-form");
   const fields = byId("record-fields"), error = byId("record-error");
@@ -8,26 +27,6 @@
   const keys = {guests:"guestID", rooms:"number", vehicles:"name"};
   const needs = ["yes", "no", "undecided"];
   let kind, record, adding, busy = false, request;
-
-  async function api(path, method = "GET", data, signal) {
-    const res = await fetch(base + "/" + path, {
-      method, signal, cache:"no-store",
-      ...(data ? {headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)} : {})
-    });
-    const text = await res.text();
-    if (res.status === 404 && method === "GET")
-      throw Error("The /" + kind + " endpoint is unavailable. No changes saved.");
-    let raw, result;
-    try {
-      raw = text ? JSON.parse(text) : {};
-      result = typeof raw.body === "string" && raw.body ? JSON.parse(raw.body) : raw;
-    } catch {
-      throw Error("Unexpected API response. Check the plan before retrying.");
-    }
-    if (!res.ok || raw?.statusCode >= 400 || result?.error || result?.sharing_preview)
-      throw Error(result?.error || result?.message || "The data API did not confirm this request.");
-    return result;
-  }
 
   function labelFor(parent, title, input, wide = false) {
     const label = document.createElement("label");
@@ -117,7 +116,7 @@
     request = new AbortController();
     const {signal} = request;
     try {
-      const response = await api(list, "GET", undefined, signal);
+      const response = await coordinatorRequest(list, "GET", undefined, signal);
       if (signal.aborted) return;
       const rows = Array.isArray(response) ? response : response[list] ?? response.items ?? response.Items;
       if (!Array.isArray(rows) || rows.some(row => row[keys[list]] == null))
@@ -169,7 +168,7 @@
       controls.forEach(el => el.disabled = true);
       error.textContent = "";
       await initialLoad;
-      await api(path, method, payload);
+      await coordinatorRequest(path, method, payload);
       const loaded = await loadPlan();
       dialog.close();
       byId("notice").textContent = loaded ? "Saved. Wedding plan refreshed." :
