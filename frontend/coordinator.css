@@ -43,3 +43,6 @@
 #record fieldset label {flex:1 0 44%;min-width:0}
 #rooms-grid .card h2,#rooms-grid .card li {flex-wrap:wrap;overflow-wrap:anywhere}
 #rooms-grid h2 .badge {color:#276044}
+#trip-picker:not([hidden]) {display:block;max-width:1000px;margin:0 auto .75rem}
+#trip-event {font:inherit;max-width:100%;padding:.45rem;border:1px solid #ddcbbf;border-radius:6px;background:white}
+#replan label[hidden] {display:none}

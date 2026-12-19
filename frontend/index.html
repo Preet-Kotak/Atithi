@@ -472,6 +472,9 @@
     <div class="insight-card" id="insights-inner"></div>
   </div>
 
+  <label class="section" hidden id="trip-picker">Filter trips by event
+    <select id="trip-event"></select>
+  </label>
   <div class="trips-list" id="trips-list"></div>
 
   <!-- Standby -->
@@ -488,6 +491,7 @@
 
   <div id="status">Loading plan…</div>
 
+  <script src="trip-events.js"></script>
   <script defer src="coordinator.js"></script>
   <script defer src="tools.js"></script>
   <script defer src="replan.js"></script>
@@ -593,13 +597,11 @@
       }
 
       // Trips — handle both multi-event (dict) and single-event (list)
-      const tripsRaw = plan.trips || [];
-      const isMultiEvent = !Array.isArray(tripsRaw) && typeof tripsRaw === "object";
-      const tripsByEvent = isMultiEvent
-        ? tripsRaw
-        : (tripsRaw.length ? {"All Trips": tripsRaw} : {});
-
-      if (Object.keys(tripsByEvent).length) {
+      const tripsByEvent = tripEvents.groups(plan);
+      const isMultiEvent = !Array.isArray(plan.trips);
+      const picker = document.getElementById("trip-event");
+      tripEvents.filter(picker,[...tripsByEvent.keys()],picker.value);
+      if (tripsByEvent.size) {
         show("trips-title");
 
         // Insights (single-event only)
@@ -629,17 +631,23 @@
 
         const container = document.getElementById("trips-list");
 
-        Object.entries(tripsByEvent).forEach(([eventName, trips]) => {
-          if (!trips || trips.length === 0) return;
+        picker.onchange = () => {
+          for (const group of container.children) {
+            group.hidden = Boolean(picker.value && group.dataset.event !== picker.value);
+            if (picker.value && !group.hidden) group.open = true;
+          }
+        };
+        tripsByEvent.forEach((trips, eventName) => {
 
           // Collapsible section per event
           const details = document.createElement("details");
+          details.dataset.event = eventName;
           details.open = true;
           details.style.cssText = "max-width:1000px;margin:0 auto 0.5rem;background:#fff8f0;border-radius:10px;border-left:4px solid #e07b3a;overflow:hidden";
 
           const summary = document.createElement("summary");
           summary.style.cssText = "cursor:pointer;padding:0.8rem 1.2rem;font-weight:700;color:#b5451b;font-size:0.95rem;list-style:none;display:flex;align-items:center;gap:0.5rem";
-          summary.textContent = `🗓️ ${eventName} — ${trips.length} trip${trips.length !== 1 ? "s" : ""}`;
+          summary.textContent = `🗓️ ${eventName || "All trips"} — ${trips.length} trip${trips.length !== 1 ? "s" : ""}`;
           summary.addEventListener("click", e => {
             e.preventDefault();
             const scrollY = window.scrollY;
@@ -652,6 +660,7 @@
           const inner = document.createElement("div");
           inner.style.cssText = "padding:0 0.8rem 0.8rem";
 
+          if (!trips.length) inner.textContent = "No trips scheduled for this event.";
           trips.forEach(t => {
             const card = document.createElement("div");
             card.className = "trip-card" +
@@ -703,6 +712,7 @@
           details.append(inner);
           container.append(details);
         });
+        picker.onchange();
       }
 
       // Standby

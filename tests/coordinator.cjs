@@ -17,11 +17,12 @@ const {chromium} = require("playwright");
       rooms: [{number:"101", capacity:4, floor:1}],
       vehicles: [{name:"Car B", seats:4, available_from:"17:00"}]
     };
-    let loads = 0, reject = false;
+    let loads = 0, reject = false, offline = false;
     await page.route("https://**/*", route => {
       const request = route.request();
       const path = new URL(request.url()).pathname;
       const method = request.method();
+      if (offline && method === "PUT") return route.abort();
       let status = 200, json = {};
       if (path === "/default/hello") {
         loads++;
@@ -70,6 +71,11 @@ const {chromium} = require("playwright");
     await page.click("#save-record");
     assert.equal(writes.length,2);
     await field("capacity").fill("6");
+    offline = true;
+    await page.click("#save-record");
+    await page.getByText(/API Gateway CORS/).waitFor();
+    assert.equal(writes.length,2);
+    offline = false;
     assert.equal((await save("PUT","rooms/101")).capacity,6);
     await click("Edit vehicle");
     await field("available").uncheck();

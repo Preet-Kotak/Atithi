@@ -68,9 +68,9 @@
   }
 
   function tripRows() {
-    const groups = Array.isArray(plan.trips) ? {"":plan.trips} : plan.trips || {};
+    const groups = tripEvents.groups(plan);
     const fleet = new Map((vehicles || []).map(v => [v.name,v]));
-    return Object.entries(groups).flatMap(([event,trips]) => trips.map(t => {
+    return [...groups].flatMap(([event,trips]) => trips.map(t => {
       const seats = fleet.get(t.car)?.seats;
       const free = seats == null ? null : seats - t.riders.length;
       const leg = t.leg === "station_to_hotel" ? "Station to hotel" : "Hotel to venue";

@@ -44,15 +44,19 @@ function propose(change) {
           json = propose(change);
           if (grouped) {
             for (const snapshot of [json.before,json.after])
-              snapshot.trips = {Sangeet:snapshot.trips};
+              snapshot.trips = {Sangeet:snapshot.trips, Haldi:[{...snapshot.trips[0],car:"Haldi Van"}]};
           }
         }
+      } else if (path === "hello") {
+        json = {trips:{Haldi:[], Sangeet:[{riders:[],car:"Car A",leg:"hotel_to_venue",departure:"12:00",arrival:"12:30"}]}};
       } else if (path === "config") {
         json = {config:{events:JSON.stringify([fixture.event,{name:"Haldi",start:"14:30"}])}};
       } else if (path !== "hello") json = {[path]:fixture[path]};
       return route.fulfill({status,json,headers:{"Access-Control-Allow-Origin":"*"}});
     });
     await page.goto(pathToFileURL(resolve(root,"frontend/index.html")).href);
+    await page.selectOption("#trip-event","Sangeet");
+    assert.equal(await page.locator("#trips-list details:visible").count(),1);
     await page.click("#open-replan");
     const field = name => page.locator('#rp-fields [name="'+name+'"]').first();
     const choose = value => page.selectOption("#rp-kind",value);
@@ -70,6 +74,8 @@ function propose(change) {
     await page.getByText("Try again").waitFor();
     fail = false;
     await preview("late_arrival");
+    assert(await page.isHidden("#rp-trip-event"));
+    assert.match(await page.innerText("#rp-result"),/No event-specific comparison/);
     assert.equal(requests.at(-1).arrival_time,"18:00");
     assert(await page.locator(".proposed .ride").count());
     await edit();
@@ -92,6 +98,16 @@ function propose(change) {
     await choose("vehicle_breakdown");
     await field("vehicle_name").selectOption("Car B");
     await preview("vehicle_breakdown");
+    assert.equal(await page.inputValue("#rp-trip-event"),"Sangeet");
+    assert.match(await page.textContent(".rp-columns"),/Sangeet/);
+    const blocked = await page.isDisabled("#rp-approve");
+    await page.selectOption("#rp-trip-event","Haldi");
+    for (const side of [".current",".proposed"]) {
+      assert.match(await page.textContent(side),/Haldi Van/);
+      assert.doesNotMatch(await page.textContent(side),/Sangeet/);
+    }
+    assert.equal(await page.isDisabled("#rp-approve"),blocked);
+    await page.selectOption("#rp-trip-event","");
     assert.match(await page.textContent(".rp-columns"),/Sangeet/);
     await edit();
     grouped = false;

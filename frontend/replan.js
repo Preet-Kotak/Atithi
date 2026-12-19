@@ -111,11 +111,7 @@
     return data;
   }
 
-  function trips(snapshot) {
-    if (Array.isArray(snapshot.trips)) return snapshot.trips;
-    return Object.entries(snapshot.trips || {}).flatMap(([event, list]) =>
-      list.map(t => ({...t, event})));
-  }
+  const trips = tripEvents.rides;
 
   function remember(person) {
     if (person?.name) names.set(person.guestID ?? person.id, person.name);
@@ -125,11 +121,14 @@
     (t.leg === "station_to_hotel" ? "Station → Hotel" : "Hotel → Venue");
   const signature = t => JSON.stringify([leg(t),t.car,t.departure,t.arrival,[...t.riders].sort()]);
 
-  function comparison(snapshot, opposite, proposed, changes) {
+  function comparison(snapshot, opposite, proposed, changes, selected) {
     const column = node("section", null, proposed ? "proposed" : "current");
     column.append(node("h3", proposed ? "Proposed plan" : "Current plan"));
     const meta = snapshot.meta || {};
-    if (meta.arrival_time) column.append(node("p","Station "+meta.arrival_time+" · Event "+meta.event_start));
+    const eventStart = selected ? meta.events?.find?.(e => e.name === selected)?.start :
+      (tripEvents.groups(snapshot).has("") ? meta.event_start : null);
+    if (meta.arrival_time) column.append(node("p","Station "+meta.arrival_time+
+      (eventStart ? " · Event "+eventStart : "")));
     const rooms = Object.entries(snapshot.rooms);
     const roomList = node("details");
     const changed = rooms.filter(([,room]) => room.guests.some(g => changes.has(g.id)));
@@ -150,9 +149,11 @@
       const people = snapshot[key] || [];
       if (people.length) column.append(node("p",label+": "+people.map(g => g.name || name(g.id || g)).join(", ")));
     }
-    const other = new Set(trips(opposite).map(signature));
-    const rides = trips(snapshot);
+    const other = new Set(trips(opposite,selected).map(signature));
+    const rides = trips(snapshot,selected);
     column.append(node("h4","Trips ("+rides.length+")"));
+    if (!rides.length) column.append(node("p",selected && !tripEvents.groups(snapshot).has(selected) ?
+      "This schedule was not returned for "+selected+"." : "No trips scheduled."));
     const same = node("details");
     same.append(node("summary","Unchanged trips"));
     for (const ride of rides) {
@@ -207,8 +208,22 @@
     }
     else out.append(node("p","No assignment changes reported."));
     const columns = node("div",null,"rp-columns");
-    columns.append(comparison(before,after,false,roomChanges),comparison(after,before,true,roomChanges));
-    out.append(columns);
+    const beforeGroups = tripEvents.groups(before), afterGroups = tripEvents.groups(after);
+    const available = [...new Set([...beforeGroups.keys(), ...afterGroups.keys()])];
+    const picker = node("label","Compare trips by event");
+    const select = node("select");
+    select.id = "rp-trip-event";
+    picker.append(select);
+    tripEvents.filter(select,available,data.event_name || document.getElementById("trip-event").value);
+    const scope = node("p");
+    select.onchange = () => {
+      const selected = select.value;
+      scope.textContent = selected ? "Showing "+selected+" trips. Rooms, changes and conflicts cover the whole proposal." : "";
+      columns.replaceChildren(comparison(before,after,false,roomChanges,selected),
+        comparison(after,before,true,roomChanges,selected));
+    };
+    select.onchange();
+    out.append(picker,scope,columns);
 
     const conflicts = new Set([...(p.conflicts || []), ...(after.conflicts || [])]);
     const warnings = new Set([...(p.warnings || []), ...(after.warnings || [])]);
@@ -229,8 +244,14 @@
         events.length === 1 && after.meta?.event_start === data.new_start;
       if (!verified) conflicts.add("The preview does not confirm the new time for "+data.event_name+".");
     }
-    if (Array.isArray(after.trips))
-      out.append(node("p","This preview covers a single event. Other event schedules are not verified."));
+    const savedEvents = [...tripEvents.groups(window.visibleWedding || {}).keys()].filter(Boolean);
+    const missing = savedEvents.filter(key => !beforeGroups.has(key) || !afterGroups.has(key));
+    if (missing.length && savedEvents.length > 1) {
+      const warning = "No event-specific comparison for "+missing.join(", ")+
+        ". Unlabelled trips are a single schedule only.";
+      if (data.change_type === "event_time_change") conflicts.add(warning);
+      else warnings.add(warning);
+    }
     for (const warning of warnings) if (!conflicts.has(warning)) out.append(node("p",warning,"warning"));
     const blocked = p.can_approve !== true || conflicts.size > 0;
     if (blocked) {

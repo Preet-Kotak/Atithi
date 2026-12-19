@@ -1,9 +1,16 @@
 async function coordinatorRequest(path, method = "GET", data, signal) {
   const base = API.replace(/\/hello\/?$/, "");
-  const res = await fetch(base + "/" + path, {
-    method, signal, cache:"no-store",
-    ...(data ? {headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)} : {})
-  });
+  let res;
+  try {
+    res = await fetch(base + "/" + path, {
+      method, signal, cache:"no-store",
+      ...(data ? {headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)} : {})
+    });
+  } catch (err) {
+    if (err.name === "AbortError" || method === "GET") throw err;
+    throw Error("Could not confirm "+method+" /"+path+
+      ". Check your connection and API Gateway CORS permissions. Refresh before retrying.");
+  }
   const text = await res.text();
   const stale = () => Object.assign(Error("Plan changed. Refreshing…"), {status:409});
   if (res.status === 409) throw stale();
