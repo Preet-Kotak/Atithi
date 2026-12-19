@@ -41,6 +41,19 @@ def build_plan(guests, rooms, vehicles, config_items):
     event_start  = config_items.get("event_start",  "19:30")
     bride_room   = config_items.get("bride_room",   None)
 
+    # Multi-event: use parsed events list when present, fall back to single event_start
+    events_raw = config_items.get("events")
+    if events_raw:
+        try:
+            import json as _json
+            events_parsed = _json.loads(events_raw) if isinstance(events_raw, str) else events_raw
+        except (ValueError, TypeError):
+            events_parsed = None
+    else:
+        events_parsed = None
+
+    trip_input = events_parsed if events_parsed else event_start
+
     room_plan = allot_rooms(guests, rooms, bride_room=bride_room)
 
     names = {g["guestID"]: g.get("name", g["guestID"]) for g in guests}
@@ -57,7 +70,7 @@ def build_plan(guests, rooms, vehicles, config_items):
     room_plan["pending"]    = enrich(room_plan.get("pending", []))
     room_plan["unassigned"] = enrich(room_plan.get("unassigned", []))
 
-    trip_plan    = plan_trips(guests, vehicles, arrival_time, event_start)
+    trip_plan    = plan_trips(guests, vehicles, arrival_time, trip_input)
     all_warnings = room_plan.pop("warnings", []) + trip_plan.get("warnings", [])
 
     # Independent guests (no family, needs_room=yes)
@@ -298,6 +311,39 @@ def lambda_handler(event, context):
             return obj
         vehicles_table.put_item(Item=to_decimal(updated))
         return respond(200, {"vehicle": fix(updated)})
+
+    # ── PUT /config/events/{name} ─────────────────────────────────────────────
+    # Update one event's start time by name; triggers replan preview on the client
+    if path.startswith("/config/events/") and method == "PUT":
+        ev_name = path.split("/config/events/", 1)[1].strip("/")
+        try:
+            body = json.loads(event.get("body") or "{}")
+        except (json.JSONDecodeError, TypeError):
+            return respond(400, {"error": "Invalid JSON body"})
+        new_start = body.get("start")
+        if not new_start:
+            return respond(400, {"error": "start is required"})
+
+        events_raw = config_items.get("events")
+        if not events_raw:
+            return respond(404, {"error": "No events configured"})
+        try:
+            events_list = json.loads(events_raw) if isinstance(events_raw, str) else events_raw
+        except (ValueError, TypeError):
+            return respond(500, {"error": "events config is not valid JSON"})
+
+        matched = False
+        for ev in events_list:
+            if ev.get("name") == ev_name:
+                ev["start"] = new_start
+                matched = True
+                break
+        if not matched:
+            return respond(404, {"error": f"Event '{ev_name}' not found"})
+
+        updated_raw = json.dumps(events_list)
+        config_table.put_item(Item={"key": "events", "value": updated_raw})
+        return respond(200, {"event": ev_name, "start": new_start, "events": events_list})
 
     # ── GET /config ───────────────────────────────────────────────────────────
     if path.endswith("/config") and method == "GET":

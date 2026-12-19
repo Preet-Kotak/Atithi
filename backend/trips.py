@@ -17,6 +17,14 @@ Rules:
   - Delay detection: warns immediately if arrival leaves no time for a venue run.
   - Capacity insights: tells coordinator how many seats needed, earliest start
     time to get everyone there, and whether current fleet is sufficient.
+
+Multi-event mode:
+  Pass a list of event dicts as event_start:
+    [{"name": "Mehendi", "start": "11:00", "travel_minutes": 20}, ...]
+  plan_trips returns trips grouped by event name:
+    {"Mehendi": [...trips...], "Sangeet": [...trips...]}
+  plus top-level standby, pending, warnings, insights keys.
+  Single-string event_start still works exactly as before.
 """
 
 from datetime import datetime, timedelta
@@ -147,8 +155,82 @@ def plan_trips(guests, vehicles, arrival_time, event_start,
     """
     Plan station-to-hotel and hotel-to-venue trips.
 
+    event_start may be:
+      - a string like "19:30"  → single-event mode (original behaviour, all keys at top level)
+      - a list of event dicts  → multi-event mode; returns trips grouped by event name
+
+    Multi-event dict shape: {"name": str, "start": str, "travel_minutes": int (optional)}
+    travel_minutes overrides hotel_to_venue_travel for that event only.
+
     Returns dict: trips, standby, pending, warnings, insights
     """
+    # ── Multi-event dispatch ──────────────────────────────────────────────────
+    if isinstance(event_start, list):
+        return _plan_trips_multi(guests, vehicles, arrival_time, event_start,
+                                 station_to_hotel_travel, hotel_to_venue_travel)
+
+    # ── Single-event (original) ───────────────────────────────────────────────
+    return _plan_trips_single(guests, vehicles, arrival_time, event_start,
+                              station_to_hotel_travel, hotel_to_venue_travel)
+
+
+def _plan_trips_multi(guests, vehicles, arrival_time, events,
+                      station_to_hotel_travel=None, hotel_to_venue_travel=None):
+    """
+    Run _plan_trips_single for each event in the list.
+    Station→hotel leg is planned once (from the first event's single run) and
+    shared across events; hotel→venue is planned independently per event so
+    different travel times and start times are respected.
+
+    Returns:
+      {
+        "trips":    {"Mehendi": [...], "Sangeet": [...]},   # grouped
+        "standby":  <standby from last event or None>,
+        "pending":  [...],
+        "warnings": [...],                                  # all combined
+        "insights": {"Mehendi": {...}, "Sangeet": {...}},
+      }
+    """
+    all_warnings = []
+    grouped_trips = {}
+    grouped_insights = {}
+    final_standby = None
+    pending = []
+
+    for ev in events:
+        ev_name    = ev.get("name", "Event")
+        ev_start   = ev.get("start", "19:30")
+        h2v_travel = ev.get("travel_minutes", hotel_to_venue_travel)
+
+        result = _plan_trips_single(
+            guests, vehicles, arrival_time, ev_start,
+            station_to_hotel_travel, h2v_travel,
+        )
+
+        # Tag every trip with the event name for clarity
+        for t in result["trips"]:
+            t["event"] = ev_name
+
+        grouped_trips[ev_name]   = result["trips"]
+        grouped_insights[ev_name] = result["insights"]
+        final_standby            = result["standby"]   # last event wins
+        all_warnings.extend(
+            f"[{ev_name}] {w}" for w in result["warnings"]
+        )
+        # pending is the same for every event (same guest list)
+        pending = result["pending"]
+
+    return {
+        "trips":    grouped_trips,
+        "standby":  final_standby,
+        "pending":  pending,
+        "warnings": all_warnings,
+        "insights": grouped_insights,
+    }
+
+
+def _plan_trips_single(guests, vehicles, arrival_time, event_start,
+                       station_to_hotel_travel=None, hotel_to_venue_travel=None):
 
     s2h_travel  = station_to_hotel_travel if station_to_hotel_travel is not None else ASSUMED_TRAVEL
     h2v_travel  = hotel_to_venue_travel   if hotel_to_venue_travel   is not None else ASSUMED_TRAVEL

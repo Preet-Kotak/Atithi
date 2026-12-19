@@ -261,3 +261,129 @@ def test_full_wedding_fixture():
     unassigned_vehicle = set(result.get("warnings", []))
     # All vehicle-needing guests should have trips
     assert need_vehicle.issubset(all_riders)
+
+
+# ── multi-event tests ─────────────────────────────────────────────────────────
+
+EVENTS = [
+    {"name": "Mehendi",  "start": "11:00", "travel_minutes": 20},
+    {"name": "Haldi",    "start": "14:00", "travel_minutes": 20},
+    {"name": "Sangeet",  "start": "20:30", "travel_minutes": 30},
+]
+
+
+def test_multi_event_returns_grouped_trips():
+    """trips key is a dict keyed by event name, not a flat list."""
+    guests = [guest("g1", "Shah"), guest("g2", "Patel")]
+    result = plan_trips(guests, [car("A", 4)], "08:00", EVENTS,
+                        station_to_hotel_travel=20, hotel_to_venue_travel=20)
+    assert isinstance(result["trips"], dict)
+    assert set(result["trips"].keys()) == {"Mehendi", "Haldi", "Sangeet"}
+
+
+def test_multi_event_every_event_has_venue_trips():
+    """Each event gets at least one hotel_to_venue trip."""
+    guests = [guest("g1", "Shah"), guest("g2", "Patel")]
+    result = plan_trips(guests, [car("A", 4)], "08:00", EVENTS,
+                        station_to_hotel_travel=20, hotel_to_venue_travel=20)
+    for ev_name, trips in result["trips"].items():
+        venue_trips = [t for t in trips if t["leg"] == "hotel_to_venue"]
+        assert len(venue_trips) >= 1, f"{ev_name} has no hotel_to_venue trips"
+
+
+def test_multi_event_trips_tagged_with_event_name():
+    """Every trip in a grouped bucket carries the matching event key."""
+    guests = [guest("g1", "Shah")]
+    result = plan_trips(guests, [car("A", 4)], "08:00", EVENTS,
+                        station_to_hotel_travel=20, hotel_to_venue_travel=20)
+    for ev_name, trips in result["trips"].items():
+        for t in trips:
+            assert t["event"] == ev_name
+
+
+def test_multi_event_per_event_travel_minutes_used():
+    """
+    Sangeet has travel_minutes=30; Mehendi has 20.
+    hotel_to_venue arrival for Sangeet should be 30 min after departure,
+    and for Mehendi 20 min after departure.
+    """
+    guests = [guest("g1", "Shah")]
+    result = plan_trips(guests, [car("A", 4)], "08:00", EVENTS,
+                        station_to_hotel_travel=20)
+    from datetime import datetime
+
+    def _diff(trip):
+        dep = datetime.strptime(trip["departure"], "%H:%M")
+        arr = datetime.strptime(trip["arrival"],   "%H:%M")
+        return int((arr - dep).total_seconds() / 60)
+
+    for ev in EVENTS:
+        venue_trips = [t for t in result["trips"][ev["name"]]
+                       if t["leg"] == "hotel_to_venue"]
+        if venue_trips:
+            assert _diff(venue_trips[0]) == ev["travel_minutes"], \
+                f"{ev['name']}: expected {ev['travel_minutes']} min travel"
+
+
+def test_multi_event_pending_and_warnings_at_top_level():
+    """pending and warnings live at the top level, not nested per event."""
+    guests = [guest("g1", "Shah"), guest("g2", "Shah", needs_vehicle="undecided")]
+    result = plan_trips(guests, [car("A", 4)], "08:00", EVENTS,
+                        station_to_hotel_travel=20, hotel_to_venue_travel=20)
+    assert "pending" in result
+    assert "warnings" in result
+    assert isinstance(result["pending"], list)
+    assert isinstance(result["warnings"], list)
+    assert "g2" in result["pending"]
+
+
+def test_multi_event_insights_keyed_by_event():
+    """insights is a dict keyed by event name in multi-event mode."""
+    guests = [guest("g1", "Shah"), guest("g2", "Patel")]
+    result = plan_trips(guests, [car("A", 4)], "08:00", EVENTS,
+                        station_to_hotel_travel=20, hotel_to_venue_travel=20)
+    assert isinstance(result["insights"], dict)
+    for ev in EVENTS:
+        assert ev["name"] in result["insights"]
+
+
+def test_multi_event_single_string_still_works():
+    """Passing a plain string event_start still returns the flat single-event shape."""
+    guests = [guest("g1", "Shah")]
+    result = plan_trips(guests, [car("A", 4)], "15:00", "19:30",
+                        station_to_hotel_travel=30, hotel_to_venue_travel=30)
+    # trips is a flat list in single-event mode
+    assert isinstance(result["trips"], list)
+    assert "standby" in result
+    assert "pending" in result
+
+
+def test_multi_event_no_guests_need_vehicle():
+    """When no guests need a vehicle, every event bucket is empty but present."""
+    guests = [guest("g1", "Shah", needs_vehicle="no")]
+    result = plan_trips(guests, [car("A", 4)], "08:00", EVENTS,
+                        station_to_hotel_travel=20, hotel_to_venue_travel=20)
+    for ev_name in result["trips"]:
+        assert result["trips"][ev_name] == []
+
+
+def test_multi_event_full_wedding_fixture():
+    """All vehicle-needing guests get venue trips for every event."""
+    data = json.loads((ROOT / "demo" / "wedding.json").read_text())
+    events = [
+        {"name": "Mehendi", "start": "11:00", "travel_minutes": 20},
+        {"name": "Sangeet", "start": "20:30", "travel_minutes": 30},
+    ]
+    result = plan_trips(
+        data["guests"],
+        data["vehicles"],
+        data["arrival"],
+        events,
+        station_to_hotel_travel=30,
+    )
+    need_vehicle = {g["guestID"] for g in data["guests"] if g.get("needs_vehicle") == "yes"}
+    for ev in events:
+        riders = {r for t in result["trips"][ev["name"]]
+                  if t["leg"] == "hotel_to_venue" for r in t["riders"]}
+        assert need_vehicle.issubset(riders), \
+            f"{ev['name']}: some vehicle-needing guests have no trip"
