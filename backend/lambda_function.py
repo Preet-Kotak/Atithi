@@ -192,13 +192,28 @@ def lambda_handler(event, context):
                 return [to_decimal(i) for i in obj]
             return obj
 
-        # Rewrite guests table
+        # Rewrite guests table — delete old guests first, then write new state
+        # This handles cancelled guests correctly (they get removed from DynamoDB)
+        existing_guest_ids = {g["guestID"] for g in guests}  # current state
+        new_guest_ids      = {g["guestID"] for g in new_guests}
+        deleted_ids        = existing_guest_ids - new_guest_ids
+
         with guests_table.batch_writer() as batch:
+            # Delete cancelled guests
+            for gid in deleted_ids:
+                batch.delete_item(Key={"guestID": gid})
+            # Write new/updated guests
             for g in new_guests:
                 batch.put_item(Item=to_decimal(g))
 
-        # Update vehicles
+        # Update vehicles — delete removed cars, write updated ones
+        existing_vehicle_names = {v["name"] for v in vehicles}
+        new_vehicle_names      = {v["name"] for v in new_vehicles}
+        deleted_vehicles       = existing_vehicle_names - new_vehicle_names
+
         with vehicles_table.batch_writer() as batch:
+            for name in deleted_vehicles:
+                batch.delete_item(Key={"name": name})
             for v in new_vehicles:
                 batch.put_item(Item=to_decimal(v))
 

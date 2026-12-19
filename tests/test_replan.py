@@ -242,6 +242,32 @@ def test_base_version_matches_config():
     assert result["base_version"] == int(CONFIG["version"])
 
 
+def test_cancelled_guests_not_in_after():
+    """Cancelled guests must not appear anywhere in the after plan."""
+    result = propose_replan(
+        {"change_type": "cancelled_guest", "guest_ids": ["g1", "g2"]},
+        GUESTS, ROOMS, VEHICLES, CONFIG
+    )
+    after_all = (
+        {gid for data in result["after"]["rooms"].values()
+         for g in data["guests"] for gid in [g["id"]]}
+        | {g["id"] for g in result["after"]["unassigned"]}
+        | {g["id"] for g in result["after"]["pending"]}
+    )
+    assert "g1" not in after_all
+    assert "g2" not in after_all
+
+
+def test_new_guests_internal_state_saved():
+    """_new_guests must not contain cancelled guests (what gets saved on approve)."""
+    result = propose_replan(
+        {"change_type": "cancelled_guest", "guest_ids": ["g1"]},
+        GUESTS, ROOMS, VEHICLES, CONFIG
+    )
+    saved_ids = {g["guestID"] for g in result["_new_guests"]}
+    assert "g1" not in saved_ids
+
+
 # ── before state unchanged ────────────────────────────────────────────────────
 
 def test_before_state_never_modified():
