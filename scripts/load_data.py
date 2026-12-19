@@ -102,6 +102,11 @@ with config_table.batch_writer() as batch:
     batch.put_item(Item={"key": "event_place",   "value": data["event"]["place"]})
     batch.put_item(Item={"key": "bride_room",    "value": str(data["bride_room"])})
     batch.put_item(Item={"key": "version",       "value": str(data["version"])})
+    batch.put_item(Item={"key": "events",        "value": json.dumps([
+        {"name": "Mehendi",  "place": "Garden",      "start": "11:00", "travel_minutes": 20},
+        {"name": "Haldi",    "place": "Courtyard",   "start": "14:00", "travel_minutes": 20},
+        {"name": "Sangeet",  "place": "Rose Garden", "start": "20:30", "travel_minutes": 30},
+    ])})
 
 print("Loaded config (arrival, event, bride_room).")
 
