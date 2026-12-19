@@ -1,4 +1,4 @@
-// Browser checks with the real Lambda, isolated tables, and optional K3/K4 responses.
+// Browser checks with the real Lambda, isolated tables, and merged K3/K4 routes.
 const {chromium} = require("playwright");
 const {spawn} = require("node:child_process");
 const {createInterface} = require("node:readline");
@@ -15,20 +15,15 @@ const assert = require("node:assert/strict");
   try {
     const page = await browser.newPage({viewport:{width:390,height:844}});
     page.setDefaultTimeout(4000);
-    let optional = false;
+    let legacy = true;
     const errors = [];
     page.on("pageerror", err => errors.push(err.message));
     await page.route("https://**/*", async route => {
       const req = route.request(), path = new URL(req.url()).pathname;
-      const send = json => route.fulfill({json,headers:{"Access-Control-Allow-Origin":"*"}});
-      if (optional && path.endsWith("/proposals")) return send({proposals:[
-        {summary:"Car B disabled",status:"approved",proposal_id:"123",created_at:"2026-12-19T12:00:00Z"},
-        {summary:"Arrival moved",status:"pending",proposal_id:"456"}]});
-      if (optional && path.endsWith("/summary")) return send({
-        rooms:{total_capacity:60,total_assigned:50,empty_beds:10,by_floor:{}},
-        vehicles:{cars:[{name:"Car A",available:true,seats:6}]}});
+      // Older deployments return the ordinary plan for unknown GET routes.
+      const target = legacy && /\/(summary|proposals)$/.test(path) ? "/default/hello" : path;
       const response = new Promise(resolve => pending.push(resolve));
-      server.stdin.write(JSON.stringify({path,body:req.postData(),httpMethod:req.method()})+"\n");
+      server.stdin.write(JSON.stringify({path:target,body:req.postData(),httpMethod:req.method()})+"\n");
       const {statusCode, body, headers} = await response;
       await route.fulfill({status:statusCode,body,headers});
     });
@@ -103,14 +98,17 @@ const assert = require("node:assert/strict");
     await f("travel_minutes").fill("25");
     await save();
     await page.locator("#trips-list summary").filter({hasText:"Reception"}).waitFor();
-    optional = true;
+    legacy = false;
     await page.reload();
     await page.click("#capacity summary");
     await page.getByText(/Inventory ·/).waitFor();
     await page.click("#history summary");
-    await page.selectOption("#history-filter","approved");
-    await page.getByText(/Car B disabled/).waitFor();
-    assert.equal(await page.locator("#history-data details").count(),1);
+    await page.getByText("No matching proposals.").waitFor();
+    const capacity = await page.innerText("#capacity-data");
+    assert.match(capacity,/Floor 5/);
+    assert.match(capacity,/21 seats in service/);
+    assert.match(capacity,/Van 4/);
+    assert.match(capacity,/Reception/);
     await page.click("#problems summary");
     await page.locator("#problem-data h4").first().waitFor();
     assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
