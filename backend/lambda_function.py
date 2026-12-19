@@ -203,6 +203,61 @@ def lambda_handler(event, context):
         guests_table.delete_item(Key={"guestID": gid})
         return respond(200, {"deleted": gid})
 
+    # ── GET /summary ─────────────────────────────────────────────────────────
+    if path.endswith("/summary") and method == "GET":
+        # Rooms summary: run allot_rooms to get current assignments
+        room_plan     = allot_rooms(guests, rooms)
+        assigned_map  = room_plan.get("rooms", {})          # {"101": ["g1","g2"], ...}
+        room_index    = {str(r["number"]): r for r in rooms}
+
+        total_capacity = 0
+        total_assigned = 0
+        by_floor       = {}
+        rooms_with_space = []
+
+        for r in rooms:
+            num      = str(r["number"])
+            cap      = int(r.get("capacity", 0))
+            asn      = len(assigned_map.get(num, []))
+            fl       = str(r.get("floor", "?"))
+            empty    = cap - asn
+
+            total_capacity += cap
+            total_assigned += asn
+
+            if fl not in by_floor:
+                by_floor[fl] = {"capacity": 0, "assigned": 0, "empty": 0}
+            by_floor[fl]["capacity"] += cap
+            by_floor[fl]["assigned"] += asn
+            by_floor[fl]["empty"]    += empty
+
+            if empty > 0:
+                rooms_with_space.append(num)
+
+        rooms_summary = {
+            "total_capacity":  total_capacity,
+            "total_assigned":  total_assigned,
+            "empty_beds":      total_capacity - total_assigned,
+            "by_floor":        by_floor,
+            "rooms_with_space": rooms_with_space,
+        }
+
+        # Vehicles summary: return each vehicle with its seats and availability
+        vehicles_summary = {
+            "total_seats": sum(int(v.get("seats", 0)) for v in vehicles),
+            "cars": [
+                {
+                    "name":           v["name"],
+                    "seats":          int(v.get("seats", 0)),
+                    "available_from": v.get("available_from", "00:00"),
+                    "available":      bool(v.get("available", True)),
+                }
+                for v in vehicles
+            ],
+        }
+
+        return respond(200, {"rooms": rooms_summary, "vehicles": vehicles_summary})
+
     # ── GET /rooms ────────────────────────────────────────────────────────────
     if path.endswith("/rooms") and method == "GET":
         return respond(200, {"rooms": fix(rooms_table.scan()["Items"])})
