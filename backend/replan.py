@@ -86,8 +86,12 @@ def _diff_trips(before_trips, after_trips):
     changes = []
 
     def trip_key(t):
-        return (t["leg"], frozenset(t["riders"]))
+        return (t.get("event"), t["leg"], frozenset(t["riders"]))
 
+    if isinstance(before_trips, dict):
+        before_trips = [trip for group in before_trips.values() for trip in group]
+    if isinstance(after_trips, dict):
+        after_trips = [trip for group in after_trips.values() for trip in group]
     before_keys = {trip_key(t): t for t in before_trips}
     after_keys  = {trip_key(t): t for t in after_trips}
 
@@ -95,7 +99,7 @@ def _diff_trips(before_trips, after_trips):
         if key not in before_keys:
             changes.append({
                 "type": "trip_added",
-                "leg": t["leg"],
+                "leg": t["leg"], "event": t.get("event"),
                 "car": t["car"],
                 "riders": t["riders"],
                 "departure": t["departure"],
@@ -106,7 +110,7 @@ def _diff_trips(before_trips, after_trips):
         if key not in after_keys:
             changes.append({
                 "type": "trip_removed",
-                "leg": t["leg"],
+                "leg": t["leg"], "event": t.get("event"),
                 "car": t["car"],
                 "riders": t["riders"],
                 "departure": t["departure"],
@@ -116,17 +120,17 @@ def _diff_trips(before_trips, after_trips):
     # Detect timing changes (same riders, different departure/arrival)
     before_by_riders = {}
     for t in before_trips:
-        k = (t["leg"], tuple(sorted(t["riders"])))
+        k = trip_key(t)
         before_by_riders[k] = t
 
     for t in after_trips:
-        k = (t["leg"], tuple(sorted(t["riders"])))
+        k = trip_key(t)
         if k in before_by_riders:
             bt = before_by_riders[k]
             if bt["departure"] != t["departure"] or bt["arrival"] != t["arrival"]:
                 changes.append({
                     "type": "trip_changed",
-                    "leg": t["leg"],
+                    "leg": t["leg"], "event": t.get("event"),
                     "car": t["car"],
                     "riders": t["riders"],
                     "old_departure": bt["departure"],

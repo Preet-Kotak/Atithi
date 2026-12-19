@@ -159,14 +159,19 @@ async function coordinatorRequest(path, method = "GET", data, signal) {
       group.append(legend);
       group.original = event;
       for (const [key,label,type] of [["name","Name","text"],["place","Venue","text"],
-          ["start","Start (IST)","time"],["travel_minutes","Travel minutes (default 30)","number"]]) {
+          ["start","Start (IST)","time"],["end","End (optional)","time"],["travel_minutes","Travel minutes (default 30)","number"]]) {
         const input = document.createElement("input");
         input.type = type;
         input.name = key;
         input.value = event[key] ?? "";
-        input.required = key !== "travel_minutes";
+        input.required = ["name","place","start"].includes(key);
         if (type === "number") input.min = 1;
         labelFor(group,label,input);
+      }
+      for (const [key,title] of [["return","Return to hotel"],["station_drop","Departure to station"]]) {
+        const box = document.createElement("input");
+        box.type = "checkbox"; box.name = key; box.checked = event[key] === true;
+        labelFor(group,title,box);
       }
       const del = document.createElement("button");
       del.type = "button";
@@ -233,7 +238,7 @@ async function coordinatorRequest(path, method = "GET", data, signal) {
       const seen = new Set();
       const events = Array.from(fields.querySelectorAll("fieldset"), group => {
         const item = {...group.original};
-        for (const el of group.querySelectorAll("input")) item[el.name] = el.value.trim();
+        for (const el of group.querySelectorAll("input")) item[el.name] = el.type === "checkbox" ? el.checked : el.value.trim();
         if (!item.name || !item.place || seen.has(item.name.toLowerCase()))
           throw Error("Enter a unique name and venue for each event.");
         seen.add(item.name.toLowerCase());

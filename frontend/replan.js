@@ -140,6 +140,38 @@
     }
   }
 
+  async function fillChange(change) {
+    kind.value = change.change_type;
+    await configure();
+    if (change.new_guests) {
+      fields.querySelectorAll("fieldset").forEach(group => group.remove());
+      for (const guest of change.new_guests) {
+        extraGuest();
+        fields.lastElementChild.elements.family.value = guest.family || "";
+      }
+    }
+    for (const el of fields.querySelectorAll("[name]")) {
+      if (el.name === "guest_ids") el.checked = change.guest_ids?.includes(el.value) || false;
+      else if (typeof change[el.name] === "string") el.value = change[el.name];
+    }
+  }
+  $("parse").onclick = async () => {
+    $("options").replaceChildren();
+    try {
+      const result = await coordinatorRequest("parse","POST",{message:$("message").value});
+      const choices = result.changes || [result];
+      if (!choices.every(c => Array.from(kind.options).some(o => o.value === c.change_type)))
+        throw Error("Message parsing is unavailable.");
+      if (choices.length === 1) await fillChange(choices[0]);
+      else for (const change of choices) {
+        const button = node("button","Review "+change.change_type.replaceAll("_"," "));
+        button.type = "button";
+        button.onclick = () => fillChange(change);
+        $("options").append(button);
+      }
+    } catch (err) { $("error").textContent = err.message; }
+  };
+
   function changeRequest() {
     const data = Object.fromEntries(new FormData(form));
     if (kind.value === "extra_guests") {
@@ -164,7 +196,7 @@
   }
   const name = id => names.get(id) || id;
   const leg = t => (t.event ? t.event+" · " : "") +
-    (t.leg === "station_to_hotel" ? "Station → Hotel" : "Hotel → Venue");
+    tripEvents.label(t.leg);
   const signature = t => JSON.stringify([leg(t),t.car,t.departure,t.arrival,[...t.riders].sort()]);
 
   function comparison(snapshot, opposite, proposed, changes, selected) {
@@ -366,13 +398,12 @@
 
     // The saved multi-event schedule may contain trips absent from a single-event preview.
     const scheduled = trips(plan);
-    const rides = scheduled.filter(t => !t.misses_ceremony).sort((a,b) => a.departure.localeCompare(b.departure));
+    const rides = scheduled.filter(t => !t.misses_ceremony).sort((a,b) => (a.departure_day || 0)-(b.departure_day || 0) || a.departure.localeCompare(b.departure));
     if (rides.length !== scheduled.length)
       page("draft-status").textContent = "Late trips omitted. Review the schedule before sharing.";
     const rider = id => people.get(id)?.name || id;
-    const route = ride => ride.leg === "station_to_hotel" ?
-      ["the station", "the hotel"] : ["the hotel", ride.event ? "the "+ride.event+" venue" : "the venue"];
-    const time = ride => ride.departure+" IST"+(ride.travel_time_assumed ? " (estimated)" : "");
+    const route = ride => tripEvents.label(ride.leg).split(" → ").map(place => place === "Venue" && ride.event ? ride.event+" venue" : place.toLowerCase());
+    const time = ride => tripEvents.time(ride,"departure")+" IST"+(ride.travel_time_assumed ? " (estimated)" : "");
 
     for (const ride of rides) {
       const [from, to] = route(ride);

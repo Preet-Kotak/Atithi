@@ -73,7 +73,7 @@
     return [...groups].flatMap(([event,trips]) => trips.map(t => {
       const seats = fleet.get(t.car)?.seats;
       const free = seats == null ? null : seats - t.riders.length;
-      const leg = t.leg === "station_to_hotel" ? "Station to hotel" : "Hotel to venue";
+      const leg = tripEvents.label(t.leg);
       return {free, late:t.misses_ceremony, text:[event,t.departure,t.car,leg,
         free == null ? "Seats unknown" : free < 0 ? -free+" over capacity" : free+" seats free"]
         .filter(Boolean).join(" · ")};

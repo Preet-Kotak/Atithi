@@ -29,5 +29,7 @@ const tripEvents = (() => {
     return selected ? all.get(selected) || [] : [...all.values()].flat();
   }
 
-  return {groups,filter,rides};
+  const label = leg => ({station_to_hotel:"Station → Hotel", hotel_to_venue:"Hotel → Venue", venue_to_hotel:"Venue → Hotel", hotel_to_station:"Hotel → Station"})[leg] || leg;
+  const time = (ride,key) => ride[key] + (ride[key+"_day"] ? " (day "+(1+ride[key+"_day"])+")" : "");
+  return {groups,filter,rides,label,time};
 })();

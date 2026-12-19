@@ -365,6 +365,8 @@
     </div>
     <form id="rp-form">
       <p>Preview the impact before changing the saved wedding plan.</p>
+      <label>Coordinator message<textarea id="rp-message" maxlength="2000"></textarea></label>
+      <button type="button" id="rp-parse">Read message</button><div id="rp-options"></div>
       <label>What changed?
         <select name="change_type" id="rp-kind">
           <option value="late_arrival">Late arrival</option>
@@ -675,13 +677,11 @@
 
             const leg = document.createElement("div");
             leg.className = "trip-leg";
-            if (t.leg === "station_to_hotel")   leg.textContent = "🚉 Station → Hotel";
-            else if (t.leg === "hotel_to_venue") leg.textContent = "🏛️ Hotel → Venue";
-            else                                 leg.textContent = t.leg;
+            leg.textContent = tripEvents.label(t.leg);
 
             const time = document.createElement("div");
             time.className = "trip-time";
-            time.textContent = t.departure + " → " + t.arrival;
+            time.textContent = tripEvents.time(t,"departure") + " → " + tripEvents.time(t,"arrival");
 
             const carDiv = document.createElement("div");
             carDiv.className = "trip-car";

@@ -166,6 +166,15 @@ def lambda_handler(event, context):
         return respond(200, {})
 
     # ── GET /guests ───────────────────────────────────────────────────────────
+    if path.endswith("/parse") and method == "POST":
+        from message_parser import parse_message
+        try:
+            message = json.loads(event.get("body") or "{}")["message"]
+        except (KeyError, ValueError, TypeError):
+            return respond(400, {"error":"A message is required."})
+        result = parse_message(message, config_items, guests, vehicles, rooms)
+        return respond(400 if "error" in result else 200, result)
+
     if path.endswith("/guests") and method == "GET":
         return respond(200, {"guests": fix(guests_table.scan()["Items"])})
 
