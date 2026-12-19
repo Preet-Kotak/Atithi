@@ -280,15 +280,15 @@ def test_room_already_unavailable():
 
 
 def test_locked_guest_in_unavailable_room_is_conflict():
-    # g7 (Mira Patel) is locked in room 102
-    result = replan({"change_type": "room_unavailable", "room_number": "102"})
+    # g7 (Mira Patel) is locked in room 202
+    result = replan({"change_type": "room_unavailable", "room_number": "202"})
     assert any("g7" in c for c in result["conflicts"])
     assert result["can_approve"] is False
 
 
 def test_checked_in_guest_in_unavailable_room_is_conflict():
-    # g11 (Asha Mehta) is checked_in in room 103
-    result = replan({"change_type": "room_unavailable", "room_number": "103"})
+    # g11 (Asha Mehta) is checked_in in room 203
+    result = replan({"change_type": "room_unavailable", "room_number": "203"})
     assert any("g11" in c for c in result["conflicts"])
     assert result["can_approve"] is False
 

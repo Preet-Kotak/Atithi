@@ -173,9 +173,9 @@ def test_room_unavailable_moves_unlocked_guests():
 
 
 def test_room_unavailable_locked_guest_is_conflict():
-    # Room 102 has g5 who is locked
+    # Room 202 has g7 who is locked
     result = propose_replan(
-        {"change_type": "room_unavailable", "room_number": "102"},
+        {"change_type": "room_unavailable", "room_number": "202"},
         GUESTS, ROOMS, VEHICLES, CONFIG
     )
     assert len(result["conflicts"]) > 0
@@ -183,9 +183,9 @@ def test_room_unavailable_locked_guest_is_conflict():
 
 
 def test_room_unavailable_checked_in_is_conflict():
-    # Room 103 has g11 who is checked_in
+    # Room 203 has g11 who is checked_in
     result = propose_replan(
-        {"change_type": "room_unavailable", "room_number": "103"},
+        {"change_type": "room_unavailable", "room_number": "203"},
         GUESTS, ROOMS, VEHICLES, CONFIG
     )
     assert len(result["conflicts"]) > 0
@@ -226,7 +226,7 @@ def test_can_approve_true_when_no_conflicts():
 
 def test_can_approve_false_when_conflicts():
     result = propose_replan(
-        {"change_type": "room_unavailable", "room_number": "102"},
+        {"change_type": "room_unavailable", "room_number": "202"},
         GUESTS, ROOMS, VEHICLES, CONFIG
     )
     assert result["can_approve"] is False

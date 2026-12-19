@@ -101,6 +101,7 @@ with config_table.batch_writer() as batch:
     batch.put_item(Item={"key": "event_name",    "value": data["event"]["name"]})
     batch.put_item(Item={"key": "event_place",   "value": data["event"]["place"]})
     batch.put_item(Item={"key": "bride_room",    "value": str(data["bride_room"])})
+    batch.put_item(Item={"key": "groom_room",    "value": str(data["groom_room"])})
     batch.put_item(Item={"key": "version",       "value": str(data["version"])})
 
 # events array written separately (can be large)

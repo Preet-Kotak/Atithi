@@ -32,8 +32,15 @@
     group.append(node("legend", "Extra guest"));
     field(group, "Name", "name", "text");
     field(group, "Family (optional)", "family", "text", false);
+    field(group, "Side", "side", [["","None"],["bride","Bride"],["groom","Groom"]], false);
     field(group, "Needs room", "needs_room", needOptions);
     field(group, "Needs ride", "needs_vehicle", needOptions);
+    field(group, "Elder", "elder", [["false","No"],["true","Yes"]], false);
+    field(group, "Wheelchair", "wheelchair", [["false","No"],["true","Yes"]], false);
+    field(group, "Relative", "relative", [["false","No"],["true","Yes"]], false);
+    field(group, "Gender", "gender", [["","Prefer not to say"],["female","Female"],["male","Male"],["non_binary","Non-binary"]], false);
+    field(group, "Sharing preference", "sharing_preference", [["","Not set"],["private","Private"],["same_gender","Same gender"],["anyone","Anyone"]], false);
+    field(group, "Wishes (comma-separated)", "wishes", "text", false);
     const remove = node("button", "Remove guest");
     remove.type = "button";
     remove.onclick = () => group.remove();
@@ -57,6 +64,13 @@
     try {
       if (kind.value === "late_arrival") {
         field(fields, "New station arrival (IST)", "arrival_time", "time");
+        const raw = await coordinatorRequest("guests", "GET", undefined, signal);
+        if (signal.aborted) return;
+        const guests = Array.isArray(raw) ? raw : raw.guests || [];
+        const families = [...new Set(guests.map(g => g.family).filter(Boolean))];
+        if (families.length) {
+          field(fields, "Which family/guest is late? (optional)", "family", [["","All guests"], ...families.map(f => [f,f])], false);
+        }
       } else if (kind.value === "extra_guests") {
         const add = node("button", "+ Another guest");
         add.type = "button";
@@ -78,15 +92,43 @@
           if (!Array.isArray(events) || !events.length) throw Error("No events configured.");
           field(fields, "Event", "event_name", events.map(e => [e.name, e.name+" · "+e.start]));
           field(fields, "New start (IST)", "new_start", "time");
+          field(fields, "New place (optional)", "new_place", "text", false);
+          field(fields, "Travel time (minutes, optional)", "travel_minutes", "number", false);
         } else {
           const [, title, key, id] = routes[kind.value];
           const rows = Array.isArray(raw) ? raw : raw[route] || raw.items || raw.Items;
           if (!Array.isArray(rows) || !rows.length || rows.some(r => r[id] == null))
             throw Error("No selectable " + route + " returned.");
-          const choices = rows.map(r => [r[id], route === "guests" ?
-            r.name+" ("+r[id]+")"+(r.locked || r.checked_in ? " · Protected" : "") :
-            route === "rooms" ? "Room "+r.number : r.name]);
-          field(fields, title, key, [["", "Choose "+title.toLowerCase()], ...choices]);
+          
+          if (kind.value === "cancelled_guest") {
+            // Multi-select for cancelled guests
+            const wrap = node("fieldset");
+            wrap.append(node("legend", "Select guests to cancel"));
+            for (const r of rows) {
+              const label = node("label");
+              const cb = node("input");
+              cb.type = "checkbox";
+              cb.name = "guest_ids";
+              cb.value = r[id];
+              const text = r.name+" ("+r[id]+")"+(r.locked || r.checked_in ? " · Protected" : "");
+              label.append(cb, " ", text);
+              wrap.append(label);
+            }
+            fields.append(wrap);
+          } else if (kind.value === "vehicle_breakdown") {
+            const choices = rows.map(r => [r[id], r.name]);
+            field(fields, title, key, [["", "Choose "+title.toLowerCase()], ...choices]);
+            field(fields, "Returns at (IST, optional)", "available_from", "time", false);
+          } else if (kind.value === "room_unavailable") {
+            const choices = rows.map(r => [r[id], "Room "+r.number]);
+            field(fields, title, key, [["", "Choose "+title.toLowerCase()], ...choices]);
+            field(fields, "Reason (optional)", "reason", "text", false);
+          } else {
+            const choices = rows.map(r => [r[id], route === "guests" ?
+              r.name+" ("+r[id]+")"+(r.locked || r.checked_in ? " · Protected" : "") :
+              route === "rooms" ? "Room "+r.number : r.name]);
+            field(fields, title, key, [["", "Choose "+title.toLowerCase()], ...choices]);
+          }
         }
       }
       $("submit").disabled = false;

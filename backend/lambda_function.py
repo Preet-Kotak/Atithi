@@ -41,6 +41,7 @@ def build_plan(guests, rooms, vehicles, config_items):
     arrival_time = config_items.get("arrival_time", "15:00")
     event_start  = config_items.get("event_start",  "19:30")
     bride_room   = config_items.get("bride_room",   None)
+    groom_room   = config_items.get("groom_room",   None)
 
     # Multi-event: use parsed events list when present, fall back to single event_start
     events_raw = config_items.get("events")
@@ -55,7 +56,7 @@ def build_plan(guests, rooms, vehicles, config_items):
 
     trip_input = events_parsed if events_parsed else event_start
 
-    room_plan = allot_rooms(guests, rooms, bride_room=bride_room)
+    room_plan = allot_rooms(guests, rooms, bride_room=bride_room, groom_room=groom_room)
 
     names = {g["guestID"]: g.get("name", g["guestID"]) for g in guests}
 
@@ -100,7 +101,7 @@ def sharing_token(guests, rooms, edits, config):
     """Detect changes since preview, independent of DynamoDB scan order."""
     state = [sorted(guests, key=lambda g: g["guestID"]),
              sorted(rooms, key=lambda r: str(r["number"])), edits,
-             config.get("version"), config.get("bride_room")]
+             config.get("version"), config.get("bride_room"), config.get("groom_room")]
     return hashlib.sha256(json.dumps(state, sort_keys=True, default=str).encode()).hexdigest()
 
 
@@ -511,6 +512,7 @@ def lambda_handler(event, context):
             "arrival_time": config_items.get("arrival_time", "15:00"),
             "event_start":  config_items.get("event_start",  "19:30"),
             "bride_room":   config_items.get("bride_room"),
+            "groom_room":   config_items.get("groom_room"),
             "version":      config_items.get("version", "1"),
         }
 
