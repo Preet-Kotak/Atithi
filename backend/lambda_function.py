@@ -95,6 +95,9 @@ def lambda_handler(event, context):
         if path.startswith(prefix + "/"):
             path = path[len(prefix):]
             break
+    # URL-decode path so Car%20A becomes Car A
+    from urllib.parse import unquote
+    path = unquote(path)
 
     headers = {
         "Content-Type": "application/json",
@@ -109,6 +112,207 @@ def lambda_handler(event, context):
     # ── OPTIONS preflight ─────────────────────────────────────────────────────
     if method == "OPTIONS":
         return respond(200, {})
+
+    # ── GET /guests ───────────────────────────────────────────────────────────
+    if path.endswith("/guests") and method == "GET":
+        return respond(200, {"guests": fix(guests_table.scan()["Items"])})
+
+    # ── POST /guests ──────────────────────────────────────────────────────────
+    if path.endswith("/guests") and method == "POST":
+        try:
+            body = json.loads(event.get("body") or "{}")
+        except (json.JSONDecodeError, TypeError):
+            return respond(400, {"error": "Invalid JSON body"})
+        if not body.get("name"):
+            return respond(400, {"error": "name is required"})
+        # Auto-assign guestID based on existing guests
+        all_guests = fix(guests_table.scan()["Items"])
+        gid = next_guest_id(all_guests)
+        new_guest = {
+            "guestID":           gid,
+            "name":              body.get("name"),
+            "family":            body.get("family", ""),
+            "needs_room":        body.get("needs_room", "undecided"),
+            "needs_vehicle":     body.get("needs_vehicle", "undecided"),
+            "room":              body.get("room", ""),
+            "locked":            body.get("locked", False),
+            "checked_in":        body.get("checked_in", False),
+            "elder":             body.get("elder", False),
+            "wheelchair":        body.get("wheelchair", False),
+            "relative":          body.get("relative", False),
+            "wishes":            body.get("wishes", []),
+            "gender":            body.get("gender", ""),
+            "sharing_preference": body.get("sharing_preference", ""),
+            "near_family":       body.get("near_family", ""),
+        }
+        # Remove empty string fields that aren't expected as empty strings
+        def to_decimal(obj):
+            if isinstance(obj, float):
+                return Decimal(str(obj))
+            if isinstance(obj, dict):
+                return {k: to_decimal(v) for k, v in obj.items()}
+            if isinstance(obj, list):
+                return [to_decimal(i) for i in obj]
+            return obj
+        guests_table.put_item(Item=to_decimal(new_guest))
+        return respond(201, {"guest": new_guest})
+
+    # ── PUT /guests/{guestID} ─────────────────────────────────────────────────
+    # path e.g. /guests/g7
+    if path.startswith("/guests/") and method == "PUT":
+        gid = path.split("/guests/", 1)[1].strip("/")
+        try:
+            body = json.loads(event.get("body") or "{}")
+        except (json.JSONDecodeError, TypeError):
+            return respond(400, {"error": "Invalid JSON body"})
+        existing = guests_table.get_item(Key={"guestID": gid}).get("Item")
+        if not existing:
+            return respond(404, {"error": f"Guest {gid} not found"})
+        existing = fix(existing)
+        updated = {**existing, **body, "guestID": gid}  # guestID is immutable
+        def to_decimal(obj):
+            if isinstance(obj, float):
+                return Decimal(str(obj))
+            if isinstance(obj, dict):
+                return {k: to_decimal(v) for k, v in obj.items()}
+            if isinstance(obj, list):
+                return [to_decimal(i) for i in obj]
+            return obj
+        guests_table.put_item(Item=to_decimal(updated))
+        return respond(200, {"guest": fix(updated)})
+
+    # ── DELETE /guests/{guestID} ──────────────────────────────────────────────
+    if path.startswith("/guests/") and method == "DELETE":
+        gid = path.split("/guests/", 1)[1].strip("/")
+        existing = guests_table.get_item(Key={"guestID": gid}).get("Item")
+        if not existing:
+            return respond(404, {"error": f"Guest {gid} not found"})
+        existing = fix(existing)
+        if existing.get("locked") or existing.get("checked_in"):
+            return respond(400, {"error": "Guest is locked or checked in"})
+        guests_table.delete_item(Key={"guestID": gid})
+        return respond(200, {"deleted": gid})
+
+    # ── GET /rooms ────────────────────────────────────────────────────────────
+    if path.endswith("/rooms") and method == "GET":
+        return respond(200, {"rooms": fix(rooms_table.scan()["Items"])})
+
+    # ── POST /rooms ───────────────────────────────────────────────────────────
+    if path.endswith("/rooms") and method == "POST":
+        try:
+            body = json.loads(event.get("body") or "{}")
+        except (json.JSONDecodeError, TypeError):
+            return respond(400, {"error": "Invalid JSON body"})
+        if not body.get("number"):
+            return respond(400, {"error": "number is required"})
+        new_room = {
+            "number":    str(body["number"]),
+            "capacity":  body.get("capacity", 2),
+            "floor":     body.get("floor", 1),
+            "near_lift": body.get("near_lift", False),
+            "nearby":    body.get("nearby", []),
+            "available": body.get("available", True),
+        }
+        def to_decimal(obj):
+            if isinstance(obj, float):
+                return Decimal(str(obj))
+            if isinstance(obj, dict):
+                return {k: to_decimal(v) for k, v in obj.items()}
+            if isinstance(obj, list):
+                return [to_decimal(i) for i in obj]
+            return obj
+        rooms_table.put_item(Item=to_decimal(new_room))
+        return respond(201, {"room": fix(new_room)})
+
+    # ── PUT /rooms/{number} ───────────────────────────────────────────────────
+    if path.startswith("/rooms/") and method == "PUT":
+        number = path.split("/rooms/", 1)[1].strip("/")
+        try:
+            body = json.loads(event.get("body") or "{}")
+        except (json.JSONDecodeError, TypeError):
+            return respond(400, {"error": "Invalid JSON body"})
+        existing = rooms_table.get_item(Key={"number": number}).get("Item")
+        if not existing:
+            return respond(404, {"error": f"Room {number} not found"})
+        existing = fix(existing)
+        updated = {**existing, **body, "number": number}
+        def to_decimal(obj):
+            if isinstance(obj, float):
+                return Decimal(str(obj))
+            if isinstance(obj, dict):
+                return {k: to_decimal(v) for k, v in obj.items()}
+            if isinstance(obj, list):
+                return [to_decimal(i) for i in obj]
+            return obj
+        rooms_table.put_item(Item=to_decimal(updated))
+        return respond(200, {"room": fix(updated)})
+
+    # ── GET /vehicles ─────────────────────────────────────────────────────────
+    if path.endswith("/vehicles") and method == "GET":
+        return respond(200, {"vehicles": fix(vehicles_table.scan()["Items"])})
+
+    # ── POST /vehicles ────────────────────────────────────────────────────────
+    if path.endswith("/vehicles") and method == "POST":
+        try:
+            body = json.loads(event.get("body") or "{}")
+        except (json.JSONDecodeError, TypeError):
+            return respond(400, {"error": "Invalid JSON body"})
+        if not body.get("name"):
+            return respond(400, {"error": "name is required"})
+        new_vehicle = {
+            "name":           body["name"],
+            "seats":          body.get("seats", 4),
+            "available":      body.get("available", True),
+            "available_from": body.get("available_from", "00:00"),
+        }
+        def to_decimal(obj):
+            if isinstance(obj, float):
+                return Decimal(str(obj))
+            if isinstance(obj, dict):
+                return {k: to_decimal(v) for k, v in obj.items()}
+            if isinstance(obj, list):
+                return [to_decimal(i) for i in obj]
+            return obj
+        vehicles_table.put_item(Item=to_decimal(new_vehicle))
+        return respond(201, {"vehicle": fix(new_vehicle)})
+
+    # ── PUT /vehicles/{name} ──────────────────────────────────────────────────
+    if path.startswith("/vehicles/") and method == "PUT":
+        vname = path.split("/vehicles/", 1)[1].strip("/")
+        try:
+            body = json.loads(event.get("body") or "{}")
+        except (json.JSONDecodeError, TypeError):
+            return respond(400, {"error": "Invalid JSON body"})
+        existing = vehicles_table.get_item(Key={"name": vname}).get("Item")
+        if not existing:
+            return respond(404, {"error": f"Vehicle {vname} not found"})
+        existing = fix(existing)
+        updated = {**existing, **body, "name": vname}
+        def to_decimal(obj):
+            if isinstance(obj, float):
+                return Decimal(str(obj))
+            if isinstance(obj, dict):
+                return {k: to_decimal(v) for k, v in obj.items()}
+            if isinstance(obj, list):
+                return [to_decimal(i) for i in obj]
+            return obj
+        vehicles_table.put_item(Item=to_decimal(updated))
+        return respond(200, {"vehicle": fix(updated)})
+
+    # ── GET /config ───────────────────────────────────────────────────────────
+    if path.endswith("/config") and method == "GET":
+        return respond(200, {"config": config_items})
+
+    # ── PUT /config ───────────────────────────────────────────────────────────
+    if path.endswith("/config") and method == "PUT":
+        try:
+            body = json.loads(event.get("body") or "{}")
+        except (json.JSONDecodeError, TypeError):
+            return respond(400, {"error": "Invalid JSON body"})
+        for k, v in body.items():
+            config_table.put_item(Item={"key": k, "value": str(v)})
+        updated_config = {item["key"]: item["value"] for item in config_table.scan()["Items"]}
+        return respond(200, {"config": updated_config})
 
     # ── POST /replan ──────────────────────────────────────────────────────────
     if path.endswith("/replan") and method == "POST":
@@ -192,13 +396,28 @@ def lambda_handler(event, context):
                 return [to_decimal(i) for i in obj]
             return obj
 
-        # Rewrite guests table
+        # Rewrite guests table — delete old guests first, then write new state
+        # This handles cancelled guests correctly (they get removed from DynamoDB)
+        existing_guest_ids = {g["guestID"] for g in guests}  # current state
+        new_guest_ids      = {g["guestID"] for g in new_guests}
+        deleted_ids        = existing_guest_ids - new_guest_ids
+
         with guests_table.batch_writer() as batch:
+            # Delete cancelled guests
+            for gid in deleted_ids:
+                batch.delete_item(Key={"guestID": gid})
+            # Write new/updated guests
             for g in new_guests:
                 batch.put_item(Item=to_decimal(g))
 
-        # Update vehicles
+        # Update vehicles — delete removed cars, write updated ones
+        existing_vehicle_names = {v["name"] for v in vehicles}
+        new_vehicle_names      = {v["name"] for v in new_vehicles}
+        deleted_vehicles       = existing_vehicle_names - new_vehicle_names
+
         with vehicles_table.batch_writer() as batch:
+            for name in deleted_vehicles:
+                batch.delete_item(Key={"name": name})
             for v in new_vehicles:
                 batch.put_item(Item=to_decimal(v))
 
