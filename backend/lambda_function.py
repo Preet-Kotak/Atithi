@@ -95,6 +95,9 @@ def lambda_handler(event, context):
         if path.startswith(prefix + "/"):
             path = path[len(prefix):]
             break
+    # URL-decode path so Car%20A becomes Car A
+    from urllib.parse import unquote
+    path = unquote(path)
 
     headers = {
         "Content-Type": "application/json",
