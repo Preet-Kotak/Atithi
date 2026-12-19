@@ -300,6 +300,10 @@
     }
     .insight-note strong { color: #b5451b; }
 
+    details { scroll-margin-top: 0; }
+    details summary:focus { outline: none; }
+    details summary::-webkit-details-marker { display: none; }
+
     @media (max-width: 600px) {
       body { padding: 1rem; }
       .trip-card { flex-direction: column; align-items: flex-start; }
@@ -514,18 +518,22 @@
         });
       }
 
-      // Trips
-      const trips = plan.trips || [];
-      if (trips.length) {
+      // Trips — handle both multi-event (dict) and single-event (list)
+      const tripsRaw = plan.trips || [];
+      const isMultiEvent = !Array.isArray(tripsRaw) && typeof tripsRaw === "object";
+      const tripsByEvent = isMultiEvent
+        ? tripsRaw
+        : (tripsRaw.length ? {"All Trips": tripsRaw} : {});
+
+      if (Object.keys(tripsByEvent).length) {
         show("trips-title");
 
-        // Insights
+        // Insights (single-event only)
         const ins = plan.insights;
-        if (ins) {
+        if (ins && !isMultiEvent) {
           show("insights-box");
           const box = document.getElementById("insights-inner");
           box.className = "insight-card" + (ins.fleet_sufficient ? "" : " warn");
-
           const stats = [
             { num: ins.guests_needing_vehicle, label: "Guests needing transport" },
             { num: ins.total_seats_available,  label: "Total seats available" },
@@ -533,19 +541,12 @@
             { num: ins.time_needed_minutes + " min", label: "Total time needed" },
             { num: ins.recommended_start,      label: "Start by" },
           ];
-
           stats.forEach(s => {
             const div = document.createElement("div");
             div.className = "insight-stat";
-            for (const [key, value] of Object.entries(s)) {
-              const span = document.createElement("span");
-              span.className = key;
-              span.textContent = value;
-              div.append(span);
-            }
+            div.innerHTML = `<span class="num">${s.num}</span><span class="label">${s.label}</span>`;
             box.append(div);
           });
-
           const note = document.createElement("div");
           note.className = "insight-note";
           note.textContent = ins.note;
@@ -553,50 +554,80 @@
         }
 
         const container = document.getElementById("trips-list");
-        trips.forEach(t => {
-          const card = document.createElement("div");
-          card.className = "trip-card" +
-            (t.misses_ceremony ? " missed" : "") +
-            (t.standby_run ? " standby-run" : "");
 
-          const leg = document.createElement("div");
-          leg.className = "trip-leg";
-          leg.textContent = t.leg === "station_to_hotel" ? "🚉 Station → Hotel" : "🏛️ Hotel → Venue";
+        Object.entries(tripsByEvent).forEach(([eventName, trips]) => {
+          if (!trips || trips.length === 0) return;
 
-          const time = document.createElement("div");
-          time.className = "trip-time";
-          time.textContent = t.departure + " → " + t.arrival;
+          // Collapsible section per event
+          const details = document.createElement("details");
+          details.open = true;
+          details.style.cssText = "max-width:1000px;margin:0 auto 0.5rem;background:#fff8f0;border-radius:10px;border-left:4px solid #e07b3a;overflow:hidden";
 
-          const carDiv = document.createElement("div");
-          carDiv.className = "trip-car";
-          carDiv.textContent = "🚗 " + t.car;
+          const summary = document.createElement("summary");
+          summary.style.cssText = "cursor:pointer;padding:0.8rem 1.2rem;font-weight:700;color:#b5451b;font-size:0.95rem;list-style:none;display:flex;align-items:center;gap:0.5rem";
+          summary.textContent = `🗓️ ${eventName} — ${trips.length} trip${trips.length !== 1 ? "s" : ""}`;
+          summary.addEventListener("click", e => {
+            e.preventDefault();
+            const scrollY = window.scrollY;
+            details.open = !details.open;
+            e.target.blur();
+            requestAnimationFrame(() => window.scrollTo({top: scrollY, behavior: "instant"}));
+          });
+          details.append(summary);
 
-          const riders = document.createElement("div");
-          riders.className = "trip-riders";
-          riders.textContent = (t.rider_names || t.riders).join(", ");
+          const inner = document.createElement("div");
+          inner.style.cssText = "padding:0 0.8rem 0.8rem";
 
-          card.append(leg, time, carDiv, riders);
+          trips.forEach(t => {
+            const card = document.createElement("div");
+            card.className = "trip-card" +
+              (t.misses_ceremony ? " missed" : "") +
+              (t.standby_run ? " standby-run" : "");
+            card.style.marginTop = "0.5rem";
 
-          if (t.travel_time_assumed) {
-            const tag = document.createElement("span");
-            tag.className = "assumed-tag";
-            tag.textContent = "30 min assumed";
-            card.append(tag);
-          }
-          if (t.misses_ceremony) {
-            const tag = document.createElement("span");
-            tag.className = "missed-tag";
-            tag.textContent = "⚠ Misses ceremony";
-            card.append(tag);
-          }
-          if (t.standby_run) {
-            const tag = document.createElement("span");
-            tag.className = "assumed-tag";
-            tag.textContent = "Standby run";
-            card.append(tag);
-          }
+            const leg = document.createElement("div");
+            leg.className = "trip-leg";
+            if (t.leg === "station_to_hotel")   leg.textContent = "🚉 Station → Hotel";
+            else if (t.leg === "hotel_to_venue") leg.textContent = "🏛️ Hotel → Venue";
+            else                                 leg.textContent = t.leg;
 
-          container.append(card);
+            const time = document.createElement("div");
+            time.className = "trip-time";
+            time.textContent = t.departure + " → " + t.arrival;
+
+            const carDiv = document.createElement("div");
+            carDiv.className = "trip-car";
+            carDiv.textContent = "🚗 " + t.car;
+
+            const riders = document.createElement("div");
+            riders.className = "trip-riders";
+            riders.textContent = (t.rider_names || t.riders || []).join(", ");
+
+            card.append(leg, time, carDiv, riders);
+
+            if (t.travel_time_assumed) {
+              const tag = document.createElement("span");
+              tag.className = "assumed-tag";
+              tag.textContent = "30 min assumed";
+              card.append(tag);
+            }
+            if (t.misses_ceremony) {
+              const tag = document.createElement("span");
+              tag.className = "missed-tag";
+              tag.textContent = "⚠ Misses ceremony";
+              card.append(tag);
+            }
+            if (t.standby_run) {
+              const tag = document.createElement("span");
+              tag.className = "assumed-tag";
+              tag.textContent = "Standby run";
+              card.append(tag);
+            }
+            inner.append(card);
+          });
+
+          details.append(inner);
+          container.append(details);
         });
       }
 
