@@ -61,7 +61,7 @@ function propose(change) {
       await page.locator("#rp-review").waitFor();
       assert.equal(requests.at(-1).change_type,type);
       assert.equal(await page.locator(".rp-columns section").count(),2);
-      assert(await page.isDisabled("#rp-approve"));
+      assert.equal(await page.isDisabled("#rp-approve"), !!(await page.locator("#rp-result .blocked").count()));
     }
     const edit = () => page.click("#rp-edit");
     await field("arrival_time").fill("18:00");

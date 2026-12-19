@@ -41,3 +41,18 @@
   #replan .rp-actions button {font-size:.9rem}
 }
 #replan .conflict-link {color:#9a211e;background:#fff0ec;border-color:#ebc4bf;margin-top:.5rem}
+#rp-approve.primary {width:auto}
+#rp-reject {margin-left:auto}
+#rp-decision {color:#912e17}
+#notice:not(:empty) {background:#e6f5ea;border-radius:8px;padding:.85rem;scroll-margin-top:1rem}
+#drafts {max-width:1000px;margin:1.25rem auto;padding:1.2rem;border-radius:14px;background:white;line-height:1.5}
+#drafts h2 {font-size:1.2rem;color:#78361d}
+#drafts summary {cursor:pointer;color:#913b19;font-weight:600;padding:.8rem 0}
+#drafts article {border-top:1px solid #ecded3;padding:1rem 0;overflow-wrap:anywhere}
+#drafts article p {white-space:pre-line;margin:.5rem 0}
+#drafts button {font:inherit;border:1px solid #ddcbbf;color:#913b19;cursor:pointer;background:white;border-radius:8px;padding:.45rem 1rem}
+#draft-status {color:#276044;position:sticky;top:0;background:white}
+@media(max-width:650px){
+  #replan .rp-actions {flex-wrap:wrap}
+  #rp-approve.primary {width:100%}
+}

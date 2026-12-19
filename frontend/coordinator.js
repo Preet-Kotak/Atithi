@@ -5,6 +5,8 @@ async function coordinatorRequest(path, method = "GET", data, signal) {
     ...(data ? {headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)} : {})
   });
   const text = await res.text();
+  const stale = () => Object.assign(Error("Plan changed. Refreshing…"), {status:409});
+  if (res.status === 409) throw stale();
   if (res.status === 404 && method === "GET")
     throw Error("The /" + path + " endpoint is unavailable. No changes saved.");
   let raw, result;
@@ -14,6 +16,7 @@ async function coordinatorRequest(path, method = "GET", data, signal) {
   } catch {
     throw Error("Unexpected API response. Check the plan before retrying.");
   }
+  if (Number(raw?.statusCode) === 409) throw stale();
   if (!res.ok || raw?.statusCode >= 400 || result?.error || result?.sharing_preview)
     throw Error(result?.error || result?.message || "The data API did not confirm this request.");
   return result;

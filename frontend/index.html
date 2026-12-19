@@ -328,6 +328,12 @@
     <button class="accent" id="open-replan">Replan</button>
   </nav>
   <p id="notice" role="status"></p>
+  <section id="drafts" hidden aria-labelledby="draft-title">
+    <h2 id="draft-title">Ready to send — paste into WhatsApp</h2>
+    <p>Review each draft before copying. No messages are sent automatically.</p>
+    <p id="draft-status" role="status"></p>
+    <div id="draft-list"></div>
+  </section>
   <dialog id="replan" aria-labelledby="rp-title">
     <div class="rp-head">
       <h2 id="rp-title">Plan a change</h2>
@@ -352,9 +358,11 @@
     </form>
     <section id="rp-review" hidden>
       <div id="rp-result"></div>
+      <p id="rp-decision" role="alert"></p>
       <div class="rp-actions">
         <button id="rp-edit">Edit change</button>
-        <button id="rp-approve" disabled>Approve plan</button>
+        <button id="rp-reject">Reject proposal</button>
+        <button id="rp-approve" class="primary" disabled>Approve plan</button>
       </div>
     </section>
   </dialog>
@@ -466,6 +474,8 @@
     function hide(id) { document.getElementById(id).style.display = "none"; }
 
     async function loadPlan() {
+      document.getElementById("drafts").hidden = true;
+      document.getElementById("draft-list").replaceChildren();
       const status = document.getElementById("status");
       try {
         const res = await fetch(API, {cache:"no-store"});
@@ -475,7 +485,7 @@
         status.textContent = "";
         showPlan(plan);
         setSavedPlan(plan);
-        return true;
+        return plan;
       } catch (err) {
         status.textContent = "Failed to load plan.";
         status.classList.add("error");

@@ -3,7 +3,7 @@
   const dialog = document.getElementById("replan");
   const form = $("form"), fields = $("fields"), kind = $("kind");
   const needOptions = ["undecided", "yes", "no"].map(v => [v, v]);
-  let request, events = [];
+  let request, proposal, deciding = false, events = [];
   const names = new Map();
 
   function node(tag, text, cls) {
@@ -212,8 +212,12 @@
 
     const conflicts = new Set([...(p.conflicts || []), ...(after.conflicts || [])]);
     const warnings = new Set([...(p.warnings || []), ...(after.warnings || [])]);
-    if (after.unassigned?.length)
-      conflicts.add("No room for "+after.unassigned.map(g => g.name || g.id || g).join(", "));
+    const priorShortage = new Set((before.unassigned || []).map(g => g.id || g));
+    for (const g of after.unassigned || []) {
+      const id = g.id || g;
+      if (priorShortage.has(id)) warnings.add("Still needs a room: "+name(id));
+      else conflicts.add("No room for "+name(id));
+    }
     if (trips(after).some(t => t.misses_ceremony)) conflicts.add("A trip arrives after the event starts.");
     for (const warning of warnings) {
       if (/seat deficit|pickup incomplete|no vehicles available|no venue run|no car available/i.test(warning))
@@ -239,10 +243,9 @@
       jump.onclick = () => box.scrollIntoView({block:"nearest"});
       out.querySelector("h3").after(jump);
     }
-    // Commit 08 only previews. Do not enable decisions without an approval handler.
-    $("review").dataset.canApprove = String(!blocked);
-    $("approve").disabled = true;
-    if (!blocked) out.append(node("p","Preview only. Approval is not connected yet."));
+    proposal = {id:p.proposal_id, version:p.base_version, blocked};
+    $("decision").textContent = "";
+    $("approve").disabled = blocked;
     form.hidden = true;
     $("review").hidden = false;
     dialog.classList.add("reviewing");
@@ -251,8 +254,150 @@
     $("edit").focus({preventScroll:true});
   }
 
+  const page = id => document.getElementById(id);
+
+  function addDraft(parent, title, message) {
+    const card = node("article");
+    const text = node("p", message);
+    const copy = node("button", "Copy");
+    copy.setAttribute("aria-label", "Copy message for "+title);
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(message);
+        copy.textContent = "Copied";
+        setTimeout(() => { copy.textContent = "Copy"; }, 2000);
+        page("draft-status").textContent = "Copied message for "+title+".";
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        page("draft-status").textContent = "Text selected. Use your device’s Copy command.";
+      }
+    };
+    card.append(node("h4", title), text, copy);
+    parent.append(card);
+  }
+
+  function showDrafts(plan, guests) {
+    const list = page("draft-list");
+    list.replaceChildren();
+    page("draft-status").textContent = "";
+    const people = new Map(guests.map(g => [g.guestID, g]));
+    const rooms = new Map();
+    for (const [number, room] of Object.entries(plan.rooms)) {
+      for (const person of room.guests || room) rooms.set(person.id || person, number);
+    }
+    const families = new Map(), drivers = new Map();
+    for (const g of guests) {
+      const family = g.family?.trim();
+      const key = family ? "family:"+family : "guest:"+g.guestID;
+      if (!families.has(key)) families.set(key, {title:family ? family+" family" : g.name, members:[]});
+      families.get(key).members.push(g);
+    }
+
+    // The saved multi-event schedule may contain trips absent from a single-event preview.
+    const scheduled = trips(plan);
+    const rides = scheduled.filter(t => !t.misses_ceremony).sort((a,b) => a.departure.localeCompare(b.departure));
+    if (rides.length !== scheduled.length)
+      page("draft-status").textContent = "Late trips omitted. Review the schedule before sharing.";
+    const rider = id => people.get(id)?.name || id;
+    const route = ride => ride.leg === "station_to_hotel" ?
+      ["the station", "the hotel"] : ["the hotel", ride.event ? "the "+ride.event+" venue" : "the venue"];
+    const time = ride => ride.departure+" IST"+(ride.travel_time_assumed ? " (estimated)" : "");
+
+    for (const ride of rides) {
+      const [from, to] = route(ride);
+      const passengers = ride.riders.map(rider).join(", ");
+      if (!drivers.has(ride.car)) drivers.set(ride.car, []);
+      drivers.get(ride.car).push("Pick up "+passengers+" at "+from+" at "+time(ride)+
+        ". Drop at "+to+" by "+ride.arrival+" IST.");
+    }
+
+    const familyList = node("details"), driverList = node("details");
+    familyList.append(node("summary","Families and independent guests ("+families.size+")"));
+    driverList.append(node("summary","Driver schedules ("+drivers.size+")"));
+    familyList.open = true;
+    for (const {title,members} of families.values()) {
+      const ids = new Set(members.map(g => g.guestID));
+      const lines = ["Hi "+title+", here are your wedding arrangements."];
+      for (const guest of members) {
+        const room = rooms.get(guest.guestID);
+        if (room) lines.push(guest.name+" — Room "+room+".");
+        else if (guest.needs_room !== "no") lines.push(guest.name+" — Room to be confirmed.");
+        if (guest.needs_vehicle !== "no" && !rides.some(t => t.riders.includes(guest.guestID)))
+          lines.push(guest.name+" — Transport to be confirmed.");
+      }
+      for (const ride of rides) {
+        const passengers = ride.riders.filter(id => ids.has(id));
+        if (!passengers.length) continue;
+        const [from,to] = route(ride);
+        lines.push(ride.car+" picks up "+passengers.map(rider).join(", ")+" at "+from+
+          " at "+time(ride)+" for "+to+".");
+      }
+      if (scheduled.some(t => t.misses_ceremony && t.riders.some(id => ids.has(id))))
+        lines.push("Some travel arrangements still need confirmation.");
+      if (lines.length === 1) lines.push("No room or transport is booked for your group.");
+      addDraft(familyList,title,lines.join("\n"));
+    }
+    for (const [car,lines] of drivers)
+      addDraft(driverList,car,car+" — Wedding schedule\n"+lines.join("\n"));
+    list.append(driverList,familyList);
+    page("drafts").hidden = false;
+  }
+
+  async function decide(action) {
+    const approve = action === "approve";
+    if (deciding || !proposal || (approve && proposal.blocked)) return;
+    deciding = true;
+    const buttons = ["edit","approve","reject","close"].map($);
+    buttons.forEach(button => button.disabled = true);
+    $("decision").textContent = approve ? "Saving plan…" : "Rejecting proposal…";
+    const payload = {proposal_id:proposal.id};
+    if (approve) payload.base_version = proposal.version;
+    const notice = page("notice");
+    const actionText = approve ? "Approve plan" : "Reject proposal";
+    $(action).textContent = approve ? "Saving…" : "Rejecting…";
+    let stale = false;
+    try {
+      try {
+        await coordinatorRequest(action,"POST",payload);
+      } catch (err) {
+        if (err.status !== 409) {
+          $("decision").textContent = err.message;
+          return;
+        }
+        stale = true;
+        $("decision").textContent = "Plan changed. Refreshing…";
+      }
+      // A completed decision must never be retried just because a subsequent GET failed.
+      proposal = null;
+      const plan = await loadPlan();
+      const status = stale ? "Plan changed." : approve ? "Plan approved." : "Proposal rejected.";
+      notice.textContent = status + (plan ? " Latest plan loaded." : " Refresh failed. Reload the page.");
+      if (approve && !stale && plan) {
+        try {
+          const raw = await coordinatorRequest("guests");
+          const guests = Array.isArray(raw) ? raw : raw.guests;
+          if (!Array.isArray(guests) || !plan.rooms) throw Error("Missing saved records");
+          showDrafts(plan, guests);
+        } catch {
+          notice.textContent += " Drafts unavailable. Check the saved guest list.";
+        }
+      }
+      dialog.close();
+      notice.scrollIntoView({block:"start"});
+    } finally {
+      $(action).textContent = actionText;
+      deciding = false;
+      buttons.forEach(button => button.disabled = false);
+      $("approve").disabled = !proposal || proposal.blocked;
+    }
+  }
+
   function edit() {
-    delete $("review").dataset.canApprove;
+    proposal = null;
     $("review").hidden = true;
     $("result").replaceChildren();
     form.hidden = false;
@@ -267,6 +412,9 @@
     dialog.showModal();
     configure();
   };
+  $("approve").onclick = () => decide("approve");
+  $("reject").onclick = () => decide("reject");
+  dialog.oncancel = e => { if (deciding) e.preventDefault(); };
   $("edit").onclick = edit;
   $("close").onclick = () => dialog.close();
   dialog.onclose = () => { request?.abort(); edit(); };
