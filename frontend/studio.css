@@ -41,3 +41,15 @@
 @media(min-width:721px){.departure h3{display:grid;grid-template-columns:minmax(12rem,max-content) 1fr;column-gap:2rem}.departure h3 span{border-left:1px solid #cdd4c9;padding-left:1.5rem}}
 @media(max-width:720px){.departure h3{display:block}.departure h3 span{display:block;margin-top:5px}}
 .departure h3{font-size:clamp(1.25rem,1.5vw,1.375rem);font-variant-numeric:tabular-nums;line-height:1.3}.departure h3 span{font-size:1.0625rem;line-height:1.4}.manifest{font-size:.9375rem;line-height:1.55}.manifest>summary{font-size:.875rem}.departure>p{font-size:.8125rem;line-height:1.5}
+
+.wedding-mark{display:inline-block;width:46px;height:38px;object-fit:contain}
+.rail .wedding-mark{filter:brightness(0) saturate(100%) invert(85%) sepia(30%) saturate(474%) hue-rotate(350deg)}
+body.home,#workspace,.rail{
+  background-image:url("botanical-sprig.svg");
+  background-repeat:repeat;
+  background-size:650px 693px;
+}
+.rail{background-image:linear-gradient(#203f35aa,#203f35aa),url("botanical-sprig.svg");background-blend-mode:normal,screen}
+@media(max-width:720px){body.home,#workspace,.rail{background-size:480px 512px}}
+
+.home .cover>div,.home .services article,.workspace-head{background:radial-gradient(ellipse at 35% 50%,#f7f4eb 18%,#f7f4ebe8 53%,transparent 78%)}
