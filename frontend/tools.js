@@ -17,8 +17,13 @@
     elder:["Elder","elder"],wheelchair:["Wheelchair","wc"]};
 
   function badges(parent,guest) {
-    for (const [key,[label,style]] of Object.entries(flags))
-      if (guest?.[key]) parent.append(el("span",label,"badge badge-"+style));
+    for (const [key,[label,style]] of Object.entries(flags)) {
+      const value = guest?.[key];
+      // Only show badge if value is truthy and not "no"
+      if (value && value !== "no" && value !== false) {
+        parent.append(el("span",label,"badge badge-"+style));
+      }
+    }
   }
 
   function decorate() {
@@ -30,7 +35,16 @@
     for (const card of grid.querySelectorAll("[data-room]")) {
       const r = metadata.get(card.dataset.room);
       if (r?.near_lift) card.querySelector("h2").append(el("span","Near lift","badge badge-checkin"));
-      for (const row of card.querySelectorAll("[data-guest]")) badges(row,people.get(row.dataset.guest));
+      for (const row of card.querySelectorAll("[data-guest]")) {
+        // Read guest metadata from dataset (set by dashboard.html)
+        const guestData = {
+          locked: row.dataset.locked,
+          checked_in: row.dataset.checkedIn,
+          elder: row.dataset.elder,
+          wheelchair: row.dataset.wheelchair,
+        };
+        badges(row, guestData);
+      }
       const floor = String(r?.floor ?? "?");
       if (!floors.has(floor)) floors.set(floor,[]);
       floors.get(floor).push(card);

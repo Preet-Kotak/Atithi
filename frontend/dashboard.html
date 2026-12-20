@@ -578,6 +578,11 @@
             const li = document.createElement("li");
             li.dataset.guest = g.id || g.guestID || g;
             li.textContent = g.name || g.id || g;
+            // Store guest metadata for badges
+            if (g.locked) li.dataset.locked = g.locked;
+            if (g.checked_in) li.dataset.checkedIn = g.checked_in;
+            if (g.elder) li.dataset.elder = g.elder;
+            if (g.wheelchair) li.dataset.wheelchair = g.wheelchair;
             ul.append(li);
           });
           card.append(h2, ul);

@@ -58,10 +58,22 @@ def build_plan(guests, rooms, vehicles, config_items):
 
     room_plan = allot_rooms(guests, rooms, bride_room=bride_room, groom_room=groom_room)
 
-    names = {g["guestID"]: g.get("name", g["guestID"]) for g in guests}
+    # Create guest lookup with full metadata
+    guest_lookup = {g["guestID"]: g for g in guests}
 
     def enrich(ids):
-        return [{"id": gid, "name": names.get(gid, gid)} for gid in ids]
+        result = []
+        for gid in ids:
+            g = guest_lookup.get(gid, {})
+            result.append({
+                "id": gid,
+                "name": g.get("name", gid),
+                "locked": g.get("locked"),
+                "checked_in": g.get("checked_in"),
+                "elder": g.get("elder"),
+                "wheelchair": g.get("wheelchair"),
+            })
+        return result
 
     room_capacity = {str(r["number"]): r["capacity"] for r in rooms}
 
