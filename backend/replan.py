@@ -86,8 +86,12 @@ def _diff_trips(before_trips, after_trips):
     changes = []
 
     def trip_key(t):
-        return (t["leg"], frozenset(t["riders"]))
+        return (t.get("event"), t["leg"], frozenset(t["riders"]))
 
+    if isinstance(before_trips, dict):
+        before_trips = [trip for group in before_trips.values() for trip in group]
+    if isinstance(after_trips, dict):
+        after_trips = [trip for group in after_trips.values() for trip in group]
     before_keys = {trip_key(t): t for t in before_trips}
     after_keys  = {trip_key(t): t for t in after_trips}
 
@@ -95,7 +99,7 @@ def _diff_trips(before_trips, after_trips):
         if key not in before_keys:
             changes.append({
                 "type": "trip_added",
-                "leg": t["leg"],
+                "leg": t["leg"], "event": t.get("event"),
                 "car": t["car"],
                 "riders": t["riders"],
                 "departure": t["departure"],
@@ -106,7 +110,7 @@ def _diff_trips(before_trips, after_trips):
         if key not in after_keys:
             changes.append({
                 "type": "trip_removed",
-                "leg": t["leg"],
+                "leg": t["leg"], "event": t.get("event"),
                 "car": t["car"],
                 "riders": t["riders"],
                 "departure": t["departure"],
@@ -116,17 +120,17 @@ def _diff_trips(before_trips, after_trips):
     # Detect timing changes (same riders, different departure/arrival)
     before_by_riders = {}
     for t in before_trips:
-        k = (t["leg"], tuple(sorted(t["riders"])))
+        k = trip_key(t)
         before_by_riders[k] = t
 
     for t in after_trips:
-        k = (t["leg"], tuple(sorted(t["riders"])))
+        k = trip_key(t)
         if k in before_by_riders:
             bt = before_by_riders[k]
             if bt["departure"] != t["departure"] or bt["arrival"] != t["arrival"]:
                 changes.append({
                     "type": "trip_changed",
-                    "leg": t["leg"],
+                    "leg": t["leg"], "event": t.get("event"),
                     "car": t["car"],
                     "riders": t["riders"],
                     "old_departure": bt["departure"],
@@ -147,11 +151,25 @@ def _enrich_rooms(room_plan, guests):
     return room_plan
 
 
-def _build_plan_snapshot(guests, rooms, vehicles, arrival_time, event_start,
-                         room_capacity_map):
-    """Run allot_rooms + plan_trips and return a normalised snapshot."""
-    room_plan  = allot_rooms(guests, rooms)
-    trip_plan  = plan_trips(guests, vehicles, arrival_time, event_start)
+def _build_plan_snapshot(guests, rooms, vehicles, arrival_time, trip_input,
+                         room_capacity_map, bride_room=None, groom_room=None, family_filter=None):
+    """Run allot_rooms + plan_trips and return a normalised snapshot.
+    
+    trip_input can be either:
+      - a time string (single event_start)
+      - a list of event dicts with 'name' and 'start'
+    
+    If family_filter is provided, only calculate trips for guests in that family.
+    """
+    room_plan  = allot_rooms(guests, rooms, bride_room=bride_room, groom_room=groom_room)
+    
+    # Filter guests for trip planning if family_filter is specified
+    if family_filter:
+        filtered_guests = [g for g in guests if g.get("family") == family_filter]
+    else:
+        filtered_guests = guests
+    
+    trip_plan  = plan_trips(filtered_guests, vehicles, arrival_time, trip_input)
 
     # Normalise rooms to {room: {guests: [...], capacity: N}}
     normalised_rooms = {}
@@ -179,7 +197,8 @@ def _build_plan_snapshot(guests, rooms, vehicles, arrival_time, event_start,
         "insights":        trip_plan.get("insights"),
         "meta": {
             "arrival_time": arrival_time,
-            "event_start":  event_start,
+            "trip_input":   trip_input,
+            **({"events": trip_input} if isinstance(trip_input, list) else {"event_start": trip_input}),
         },
     }
 
@@ -196,7 +215,7 @@ def propose_replan(change, current_guests, rooms, vehicles, config):
     current_guests : list of guest dicts (current saved state)
     rooms          : list of room dicts
     vehicles       : list of vehicle dicts
-    config         : dict — keys: arrival_time, event_start, base_version, bride_room
+    config         : dict — keys: arrival_time, event_start (or events), base_version, bride_room, groom_room
 
     Returns
     -------
@@ -208,13 +227,27 @@ def propose_replan(change, current_guests, rooms, vehicles, config):
     event_start  = config.get("event_start",  "19:30")
     base_version = int(config.get("version", 1))
     bride_room   = config.get("bride_room")
+    groom_room   = config.get("groom_room")
+
+    # Multi-event support: use parsed events list when present
+    events_raw = config.get("events")
+    if events_raw:
+        try:
+            import json as _json
+            events_parsed = _json.loads(events_raw) if isinstance(events_raw, str) else events_raw
+        except (ValueError, TypeError):
+            events_parsed = None
+    else:
+        events_parsed = None
+
+    trip_input = events_parsed if events_parsed else event_start
 
     room_capacity_map = {str(r["number"]): r["capacity"] for r in rooms}
 
     # ── Build before snapshot ─────────────────────────────────────────────────
     before = _build_plan_snapshot(
-        current_guests, rooms, vehicles, arrival_time, event_start,
-        room_capacity_map
+        current_guests, rooms, vehicles, arrival_time, trip_input,
+        room_capacity_map, bride_room, groom_room
     )
 
     # ── Apply change to copies ────────────────────────────────────────────────
@@ -222,12 +255,15 @@ def propose_replan(change, current_guests, rooms, vehicles, config):
     new_rooms    = deepcopy(rooms)
     new_vehicles = deepcopy(vehicles)
     new_arrival  = arrival_time
-    new_event    = event_start
+    new_trip_input = trip_input
 
     proposal_conflicts = []
+    family_filter = None
 
     if change_type == "late_arrival":
         new_arrival = change["arrival_time"]
+        # Store family filter for use in after snapshot (trip recalculation only)
+        family_filter = change.get("family")
 
     elif change_type == "extra_guests":
         # Auto-assign guestID if missing, then deduplicate
@@ -243,6 +279,13 @@ def propose_replan(change, current_guests, rooms, vehicles, config):
                 g = dict(g)
                 g["guestID"] = f"g{counter}"
                 counter += 1
+            # Set defaults for missing fields
+            g.setdefault("needs_room", "yes")
+            g.setdefault("needs_vehicle", "yes")
+            g.setdefault("elder", False)
+            g.setdefault("wheelchair", False)
+            g.setdefault("relative", False)
+            g.setdefault("wishes", [])
             if g["guestID"] not in existing_ids:
                 new_guests.append(g)
                 existing_ids.add(g["guestID"])
@@ -263,25 +306,58 @@ def propose_replan(change, current_guests, rooms, vehicles, config):
         for v in new_vehicles:
             if v["name"] == broken:
                 v["available"] = False
+                # Optional: set available_from time
+                if change.get("available_from"):
+                    v["available_from"] = change["available_from"]
 
     elif change_type == "room_unavailable":
         closed_room = str(change.get("room_number"))
+        
+        # First, run room allocation to see who's currently in that room
+        current_room_plan = allot_rooms(current_guests, rooms, bride_room=bride_room, groom_room=groom_room)
+        guests_in_room = current_room_plan.get("rooms", {}).get(closed_room, [])
+        
+        # Check if any locked/checked-in guests are in the closed room
+        for gid in guests_in_room:
+            g = next((guest for guest in current_guests if guest["guestID"] == gid), None)
+            if g and (g.get("locked") or g.get("checked_in")):
+                reason_suffix = f" ({change.get('reason')})" if change.get("reason") else ""
+                proposal_conflicts.append(
+                    f"{g['guestID']}: locked/checked-in guest is in unavailable room {closed_room}{reason_suffix} — manual resolution needed."
+                )
+        
+        # Mark the room as unavailable
         for r in new_rooms:
             if str(r["number"]) == closed_room:
                 r["available"] = False
-        # Check if any locked/checked-in guests are in the closed room
-        for g in current_guests:
-            if (g.get("locked") or g.get("checked_in")) and str(g.get("room")) == closed_room:
-                proposal_conflicts.append(
-                    f"{g['guestID']}: locked/checked-in guest is in unavailable room {closed_room} — manual resolution needed."
-                )
+                # Optional: store reason
+                if change.get("reason"):
+                    r["unavailable_reason"] = change["reason"]
+        
         # Clear room assignment for unlocked guests in that room so they get replanned
         for g in new_guests:
             if str(g.get("room")) == closed_room and not g.get("locked") and not g.get("checked_in"):
                 g.pop("room", None)
 
     elif change_type == "event_time_change":
-        new_event = change.get("new_start", event_start)
+        event_name = change.get("event_name")
+        new_start  = change.get("new_start")
+        new_place  = change.get("new_place")
+        travel_min = change.get("travel_minutes")
+
+        if events_parsed and event_name:
+            # Update specific event in the multi-event list
+            new_trip_input = deepcopy(events_parsed)
+            for evt in new_trip_input:
+                if evt["name"] == event_name:
+                    evt["start"] = new_start
+                    if new_place:
+                        evt["place"] = new_place
+                    if travel_min:
+                        evt["travel_minutes"] = int(travel_min)
+        else:
+            # Single event: just update event_start
+            new_trip_input = new_start
 
     else:
         return {
@@ -289,9 +365,12 @@ def propose_replan(change, current_guests, rooms, vehicles, config):
         }
 
     # ── Build after snapshot ──────────────────────────────────────────────────
+    # For late_arrival with family filter, only recalc trips for that family
+    after_family_filter = family_filter if change_type == "late_arrival" else None
+    
     after = _build_plan_snapshot(
-        new_guests, new_rooms, new_vehicles, new_arrival, new_event,
-        room_capacity_map
+        new_guests, new_rooms, new_vehicles, new_arrival, new_trip_input,
+        room_capacity_map, bride_room, groom_room, family_filter=after_family_filter
     )
 
     # ── Diff ──────────────────────────────────────────────────────────────────
@@ -319,9 +398,9 @@ def propose_replan(change, current_guests, rooms, vehicles, config):
         "warnings":      after.get("warnings", []),
         "can_approve":   can_approve,
         # Store new state for Lambda to apply on approval
-        "_new_guests":   new_guests,
-        "_new_arrival":  new_arrival,
-        "_new_event":    new_event,
-        "_new_vehicles": new_vehicles,
-        "_new_rooms":    new_rooms,
+        "_new_guests":      new_guests,
+        "_new_arrival":     new_arrival,
+        "_new_trip_input":  new_trip_input,
+        "_new_vehicles":    new_vehicles,
+        "_new_rooms":       new_rooms,
     }

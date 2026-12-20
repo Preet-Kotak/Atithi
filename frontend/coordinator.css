@@ -28,3 +28,21 @@
   #manage button { flex:1 0 45% }
   #record-fields { grid-template-columns:1fr }
 }
+#tools {max-width:1000px;margin:0 auto 1rem}
+#tools details {background:white;border-radius:8px;padding:.7rem 1rem;margin-bottom:.45rem;overflow-wrap:anywhere}
+#tools summary {cursor:pointer;color:#913b19;font-weight:600}
+#tools summary:focus-visible {outline:2px solid currentColor}
+#tools p,#tools h4 {margin:.65rem 0}
+#tools button,#tools input,#tools select {font:inherit;padding:.45rem;border:1px solid #ddcbbf;border-radius:6px;background:white;max-width:100%;margin:.45rem .3rem .45rem 0}
+#tools button {cursor:pointer;color:#913b19}
+#tools .tool-row {display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;border-top:1px solid #eddbd0;padding:.3rem 0}
+#tools .tool-row button {margin-left:auto}
+#tools details > div {max-height:48vh;overflow:auto}
+#rooms-grid .floor-label {grid-column:1/-1;color:#923c1c}
+#rooms-grid .badge,#tools .badge {display:inline-block;margin:.15rem .25rem;padding:.2rem .4rem;font-size:.78rem;border-radius:5px}
+#record fieldset label {flex:1 0 44%;min-width:0}
+#rooms-grid .card h2,#rooms-grid .card li {flex-wrap:wrap;overflow-wrap:anywhere}
+#rooms-grid h2 .badge {color:#276044}
+#trip-picker:not([hidden]) {display:block;max-width:1000px;margin:0 auto .75rem}
+#trip-event {font:inherit;max-width:100%;padding:.45rem;border:1px solid #ddcbbf;border-radius:6px;background:white}
+#replan label[hidden] {display:none}

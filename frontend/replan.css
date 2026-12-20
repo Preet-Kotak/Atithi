@@ -1,0 +1,58 @@
+#replan {
+  margin:auto; width:min(94vw,540px); max-height:90dvh; padding:1.4rem;
+  border:0; border-radius:16px; color:#362b28; line-height:1.5;
+  box-shadow:0 12px 60px #30150935; overflow-wrap:anywhere;
+}
+#replan::backdrop {background:#3220169e}
+#replan.reviewing {width:min(96vw,980px)}
+#replan .rp-head,#replan .rp-actions {display:flex; justify-content:space-between; gap:10px; align-items:center}
+#replan h2 {font-size:1.38rem}
+#replan h3 {font-size:1.12rem}
+#replan h4,#replan p,#replan details {margin:.65rem 0}
+#replan button,#replan select,#replan input {
+  border:1px solid #ddcbbf; padding:.65rem .8rem; border-radius:8px;
+  background:white; color:inherit; font:inherit; max-width:100%;
+}
+#replan input,#replan select {width:100%; margin-top:.3rem; font-weight:400}
+#replan label {display:block; margin:.7rem 0; font-size:.95rem; font-weight:600}
+#replan fieldset {padding:.7rem; margin:1rem 0; border:1px solid #eadacf; border-radius:10px; min-width:0}
+#replan button,#replan summary {cursor:pointer;font-weight:600;color:#913b19}
+#replan button:hover {border-color:#a13e18}
+#replan .primary {background:#a13e18; color:white; width:100%}
+#replan button:disabled {opacity:.55; cursor:not-allowed}
+#replan .rp-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1rem 0}
+#replan .rp-columns section {padding:1rem;background:#faf6f1;border-radius:12px}
+#replan article {margin:.6rem 0; padding:.7rem; background:white; border-radius:8px; font-size:.92rem}
+#replan span,#replan small {display:block}
+#replan small {color:#634f45}
+#replan ul {padding-left:1.3rem;margin:1rem 0;max-height:12rem;overflow:auto}
+#replan li {margin:.55rem 0}
+#replan .current .ride {background:#eee;color:#5a5653}
+#replan .proposed .ride,#replan .warning {background:#ffead4;color:#8a3904}
+#replan .moved,#replan .eyebrow {color:#a63c00;font-weight:600}
+#replan .new {color:#14673d;font-weight:600}
+#replan .removed,#rp-error,#replan .blocked {color:#a02424}
+#replan .blocked,#replan .warning {padding:.85rem;border-radius:9px;margin:.8rem 0}
+#replan .blocked {background:#fff0ec}
+#replan .rp-actions {padding-top:1rem;border-top:1px solid #eadacf}
+@media(max-width:650px){
+  #replan .rp-columns {grid-template-columns:1fr}
+  #replan {padding:1rem}
+  #replan .rp-actions button {font-size:.9rem}
+}
+#replan .conflict-link {color:#9a211e;background:#fff0ec;border-color:#ebc4bf;margin-top:.5rem}
+#rp-approve.primary {width:auto}
+#rp-reject {margin-left:auto}
+#rp-decision {color:#912e17}
+#notice:not(:empty) {background:#e6f5ea;border-radius:8px;padding:.85rem;scroll-margin-top:1rem}
+#drafts {max-width:1000px;margin:1.25rem auto;padding:1.2rem;border-radius:14px;background:white;line-height:1.5}
+#drafts h2 {font-size:1.2rem;color:#78361d}
+#drafts summary {cursor:pointer;color:#913b19;font-weight:600;padding:.8rem 0}
+#drafts article {border-top:1px solid #ecded3;padding:1rem 0;overflow-wrap:anywhere}
+#drafts article p {white-space:pre-line;margin:.5rem 0}
+#drafts button {font:inherit;border:1px solid #ddcbbf;color:#913b19;cursor:pointer;background:white;border-radius:8px;padding:.45rem 1rem}
+#draft-status {color:#276044;position:sticky;top:0;background:white}
+@media(max-width:650px){
+  #replan .rp-actions {flex-wrap:wrap}
+  #rp-approve.primary {width:100%}
+}

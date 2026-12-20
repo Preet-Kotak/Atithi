@@ -191,6 +191,9 @@ def _plan_trips_multi(guests, vehicles, arrival_time, events,
         "insights": {"Mehendi": {...}, "Sangeet": {...}},
       }
     """
+    if any(event.get("return") or event.get("station_drop") for event in events):
+        return _journey(guests, vehicles, arrival_time, events, station_to_hotel_travel)
+
     all_warnings = []
     grouped_trips = {}
     grouped_insights = {}
@@ -227,6 +230,63 @@ def _plan_trips_multi(guests, vehicles, arrival_time, events,
         "warnings": all_warnings,
         "insights": grouped_insights,
     }
+
+
+def _journey(guests, vehicles, arrival_time, events, pickup_minutes):
+    """Schedule ordered wedding events with one clock per vehicle and passenger."""
+    riders = priority_sort([g for g in guests if g.get("needs_vehicle") == "yes"])
+    cars = [v for v in vehicles if v.get("available", True) and v["seats"] > 0]
+    start = hm(arrival_time)
+    free = {v["name"]: hm(v.get("available_from", "00:00")) for v in cars}
+    ready = {g["guestID"]: start for g in riders}
+    groups = {event["name"]: [] for event in events}
+    warnings = []
+
+    def run(event, leg, earliest, minutes, assumed=False, deadline=None):
+        queue = list(riders)
+        while queue and cars:
+            car = min(cars, key=lambda v: (max(free[v["name"]], earliest), -v["seats"], v["name"]))
+            load, queue = pack_car(queue, car["seats"])
+            ids = [g["guestID"] for g in load]
+            depart = max(earliest, free[car["name"]], *(ready[g] for g in ids))
+            arrive = add(depart, minutes)
+            row = dict(event=event["name"], leg=leg, car=car["name"], riders=ids,
+                       rider_names=[g.get("name", g["guestID"]) for g in load],
+                       departure=fmt(depart), arrival=fmt(arrive),
+                       departure_day=(depart.date()-start.date()).days,
+                       arrival_day=(arrive.date()-start.date()).days, travel_time_assumed=assumed)
+            if deadline and arrive > deadline:
+                row["misses_ceremony"] = True
+                warnings.append(f"[{event['name']}] {car['name']} arrives {fmt(arrive)} after the ceremony starts.")
+            groups[event["name"]].append(row)
+            ready.update(dict.fromkeys(ids, arrive))
+            free[car["name"]] = add(arrive, minutes)
+        if queue:
+            warnings.append(f"[{event['name']}] No vehicle for {len(queue)} guests on {leg}.")
+
+    run(events[0], "station_to_hotel", start, pickup_minutes or 30, pickup_minutes is None)
+    previous = None
+    for event in events:
+        at = hm(event["start"])
+        while previous and at < previous:
+            at += timedelta(days=1)
+        previous = at
+        travel = int(event.get("travel_minutes") or 30)
+        assumed = not event.get("travel_minutes")
+        if event.get("station_drop"):
+            run(event, "hotel_to_station", at, travel, assumed)
+            continue
+        seats = sum(car["seats"] for car in cars)
+        rounds = (len(riders) + seats - 1) // seats if seats else 1
+        first_departure = add(at, -travel * max(1, 2 * rounds - 1))
+        run(event, "hotel_to_venue", first_departure, travel, assumed, at)
+        if event.get("return"):
+            end = hm(event["end"]) if event.get("end") else add(at, 120)
+            while end < at:
+                end += timedelta(days=1)
+            run(event, "venue_to_hotel", end, travel, assumed)
+    return dict(trips=groups, standby=None, warnings=warnings, insights={},
+                pending=[g["guestID"] for g in guests if g.get("needs_vehicle") == "undecided"])
 
 
 def _plan_trips_single(guests, vehicles, arrival_time, event_start,

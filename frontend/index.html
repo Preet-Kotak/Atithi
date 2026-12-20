@@ -310,6 +310,7 @@
     }
   </style>
   <link rel="stylesheet" href="coordinator.css">
+  <link rel="stylesheet" href="replan.css">
 </head>
 <body>
 
@@ -323,9 +324,74 @@
     <button data-list="guests">Edit guest</button>
     <button data-list="rooms">Edit room</button>
     <button data-list="vehicles">Edit vehicle</button>
-    <button class="accent" data-list="guests" data-add>+ Add guest</button>
+    <button data-list="guests" data-add>+ Add guest</button>
+    <button data-list="rooms" data-add>+ Add room</button>
+    <button data-list="vehicles" data-add>+ Add vehicle</button>
+    <button data-list="events">Manage events</button>
+    <button class="accent" id="open-replan">Replan</button>
   </nav>
   <p id="notice" role="status"></p>
+  <div id="tools">
+    <details id="directory"><summary>Find guests</summary>
+      <input id="search-guests" type="search" aria-label="Search guests" placeholder="Name, family, ID or room">
+      <select id="guest-filter" aria-label="Filter guests">
+        <option value="">All guests</option><option value="locked">Locked</option>
+        <option value="checked_in">Checked in</option><option value="elder">Elders</option>
+        <option value="wheelchair">Wheelchair users</option><option value="solo">Independent</option>
+        <option value="pending">Undecided</option><option value="unassigned">Unassigned</option>
+      </select>
+      <div id="guest-results"></div>
+    </details>
+    <details id="capacity"><summary>Spare capacity</summary><div id="capacity-data"></div></details>
+    <details id="problems"><summary>Problems</summary><div id="problem-data"></div></details>
+    <details id="history"><summary>Proposal history</summary>
+      <select id="history-filter" aria-label="Filter proposal history">
+        <option value="">All statuses</option><option>pending</option><option>approved</option><option>rejected</option>
+      </select>
+      <button id="reload-history">Refresh</button>
+      <div id="history-data"></div>
+    </details>
+  </div>
+  <section id="drafts" hidden aria-labelledby="draft-title">
+    <h2 id="draft-title">Ready to send — paste into WhatsApp</h2>
+    <p>Review each draft before copying. No messages are sent automatically.</p>
+    <p id="draft-status" role="status"></p>
+    <div id="draft-list"></div>
+  </section>
+  <dialog id="replan" aria-labelledby="rp-title">
+    <div class="rp-head">
+      <h2 id="rp-title">Plan a change</h2>
+      <button type="button" id="rp-close" aria-label="Close preview">×</button>
+    </div>
+    <form id="rp-form">
+      <p>Preview the impact before changing the saved wedding plan.</p>
+      <label>Coordinator message<textarea id="rp-message" maxlength="2000"></textarea></label>
+      <button type="button" id="rp-parse">Read message</button><div id="rp-options"></div>
+      <label>What changed?
+        <select name="change_type" id="rp-kind">
+          <option value="late_arrival">Late arrival</option>
+          <option value="extra_guests">Extra guests</option>
+          <option value="cancelled_guest">Guest cancellation</option>
+          <option value="vehicle_breakdown">Vehicle breakdown</option>
+          <option value="room_unavailable">Room unavailable</option>
+          <option value="event_time_change">Event time change</option>
+        </select>
+      </label>
+      <div id="rp-fields"></div>
+      <p id="rp-error" role="alert"></p>
+      <button type="button" id="rp-retry" hidden>Retry loading</button>
+      <button class="primary" id="rp-submit">Preview changes</button>
+    </form>
+    <section id="rp-review" hidden>
+      <div id="rp-result"></div>
+      <p id="rp-decision" role="alert"></p>
+      <div class="rp-actions">
+        <button id="rp-edit">Edit change</button>
+        <button id="rp-reject">Reject proposal</button>
+        <button id="rp-approve" class="primary" disabled>Approve plan</button>
+      </div>
+    </section>
+  </dialog>
   <dialog id="record" aria-labelledby="record-title">
     <form id="record-form">
       <div class="record-head">
@@ -389,12 +455,17 @@
             <option value="anyone">Anyone</option>
             <option value="undecided">Undecided</option>
           </select></label>
-          <button>Save choice</button>
+          <button>Stage choice</button>
         </form>
         <ul id="choices"></ul>
         <button id="preview" disabled>Preview plan</button>
         <button id="discard">Discard</button>
-        <p id="feedback"></p>
+        <p id="feedback" role="status"></p>
+        <div id="sharing-review" hidden>
+          <h4>Room changes</h4>
+          <ul id="sharing-diff"></ul>
+          <button id="apply-sharing" disabled>Apply changes</button>
+        </div>
         <div id="example-rooms"></div>
       </div>
     </div>
@@ -408,6 +479,9 @@
     <div class="insight-card" id="insights-inner"></div>
   </div>
 
+  <label class="section" hidden id="trip-picker">Filter trips by event
+    <select id="trip-event"></select>
+  </label>
   <div class="trips-list" id="trips-list"></div>
 
   <!-- Standby -->
@@ -424,7 +498,10 @@
 
   <div id="status">Loading plan…</div>
 
-  <script defer src="coordinator.js"></script>
+  <script src="trip-events.js"></script>
+  <script src="coordinator.js"></script>
+  <script src="tools.js"></script>
+  <script src="replan.js"></script>
   <script src="sharing.js"></script>
   <script>
     const API = "https://18nzkk6s01.execute-api.ap-southeast-2.amazonaws.com/default/hello";
@@ -433,6 +510,8 @@
     function hide(id) { document.getElementById(id).style.display = "none"; }
 
     async function loadPlan() {
+      document.getElementById("drafts").hidden = true;
+      document.getElementById("draft-list").replaceChildren();
       const status = document.getElementById("status");
       try {
         const res = await fetch(API, {cache:"no-store"});
@@ -441,8 +520,9 @@
         const plan = typeof data.body === "string" ? JSON.parse(data.body) : data;
         status.textContent = "";
         showPlan(plan);
-        setSavedPlan(plan);
-        return true;
+        await setSavedPlan(plan);
+        window.weddingTools?.refresh(plan);
+        return plan;
       } catch (err) {
         status.textContent = "Failed to load plan.";
         status.classList.add("error");
@@ -452,6 +532,7 @@
     }
 
     function showPlan(plan) {
+      window.visibleWedding = plan;
       // Clear everything
       ["rooms-grid","pending-list","unassigned-list","independent-list",
        "trips-list","standby-box","vpending-list","warnings-list","insights-inner"]
@@ -482,6 +563,7 @@
           const capacity = data.capacity || guests.length;
           const card = document.createElement("div");
           card.className = "card";
+          card.dataset.room = room;
           const h2 = document.createElement("h2");
           h2.textContent = "Room " + room;
           const cap = document.createElement("span");
@@ -490,6 +572,7 @@
           const ul = document.createElement("ul");
           guests.forEach(g => {
             const li = document.createElement("li");
+            li.dataset.guest = g.id || g.guestID || g;
             li.textContent = g.name || g.id || g;
             ul.append(li);
           });
@@ -497,6 +580,8 @@
           grid.append(card);
         });
       }
+
+      window.weddingTools?.decorate();
 
       // Pending rooms
       renderPills("pending-list", "pending-title", plan.pending || [], "pill-pending");
@@ -519,13 +604,11 @@
       }
 
       // Trips — handle both multi-event (dict) and single-event (list)
-      const tripsRaw = plan.trips || [];
-      const isMultiEvent = !Array.isArray(tripsRaw) && typeof tripsRaw === "object";
-      const tripsByEvent = isMultiEvent
-        ? tripsRaw
-        : (tripsRaw.length ? {"All Trips": tripsRaw} : {});
-
-      if (Object.keys(tripsByEvent).length) {
+      const tripsByEvent = tripEvents.groups(plan);
+      const isMultiEvent = !Array.isArray(plan.trips);
+      const picker = document.getElementById("trip-event");
+      tripEvents.filter(picker,[...tripsByEvent.keys()],picker.value);
+      if (tripsByEvent.size) {
         show("trips-title");
 
         // Insights (single-event only)
@@ -555,17 +638,23 @@
 
         const container = document.getElementById("trips-list");
 
-        Object.entries(tripsByEvent).forEach(([eventName, trips]) => {
-          if (!trips || trips.length === 0) return;
+        picker.onchange = () => {
+          for (const group of container.children) {
+            group.hidden = Boolean(picker.value && group.dataset.event !== picker.value);
+            if (picker.value && !group.hidden) group.open = true;
+          }
+        };
+        tripsByEvent.forEach((trips, eventName) => {
 
           // Collapsible section per event
           const details = document.createElement("details");
+          details.dataset.event = eventName;
           details.open = true;
           details.style.cssText = "max-width:1000px;margin:0 auto 0.5rem;background:#fff8f0;border-radius:10px;border-left:4px solid #e07b3a;overflow:hidden";
 
           const summary = document.createElement("summary");
           summary.style.cssText = "cursor:pointer;padding:0.8rem 1.2rem;font-weight:700;color:#b5451b;font-size:0.95rem;list-style:none;display:flex;align-items:center;gap:0.5rem";
-          summary.textContent = `🗓️ ${eventName} — ${trips.length} trip${trips.length !== 1 ? "s" : ""}`;
+          summary.textContent = `🗓️ ${eventName || "All trips"} — ${trips.length} trip${trips.length !== 1 ? "s" : ""}`;
           summary.addEventListener("click", e => {
             e.preventDefault();
             const scrollY = window.scrollY;
@@ -578,6 +667,7 @@
           const inner = document.createElement("div");
           inner.style.cssText = "padding:0 0.8rem 0.8rem";
 
+          if (!trips.length) inner.textContent = "No trips scheduled for this event.";
           trips.forEach(t => {
             const card = document.createElement("div");
             card.className = "trip-card" +
@@ -587,13 +677,11 @@
 
             const leg = document.createElement("div");
             leg.className = "trip-leg";
-            if (t.leg === "station_to_hotel")   leg.textContent = "🚉 Station → Hotel";
-            else if (t.leg === "hotel_to_venue") leg.textContent = "🏛️ Hotel → Venue";
-            else                                 leg.textContent = t.leg;
+            leg.textContent = tripEvents.label(t.leg);
 
             const time = document.createElement("div");
             time.className = "trip-time";
-            time.textContent = t.departure + " → " + t.arrival;
+            time.textContent = tripEvents.time(t,"departure") + " → " + tripEvents.time(t,"arrival");
 
             const carDiv = document.createElement("div");
             carDiv.className = "trip-car";
@@ -629,6 +717,7 @@
           details.append(inner);
           container.append(details);
         });
+        picker.onchange();
       }
 
       // Standby

@@ -1,8 +1,9 @@
 import json
+import hashlib
 from decimal import Decimal
 import boto3
 import uuid as uuid_module
-from rooms import allot_rooms
+from rooms import GENDERS, PREFERENCES, allot_rooms
 from trips import plan_trips
 from replan import propose_replan
 
@@ -40,6 +41,7 @@ def build_plan(guests, rooms, vehicles, config_items):
     arrival_time = config_items.get("arrival_time", "15:00")
     event_start  = config_items.get("event_start",  "19:30")
     bride_room   = config_items.get("bride_room",   None)
+    groom_room   = config_items.get("groom_room",   None)
 
     # Multi-event: use parsed events list when present, fall back to single event_start
     events_raw = config_items.get("events")
@@ -54,7 +56,7 @@ def build_plan(guests, rooms, vehicles, config_items):
 
     trip_input = events_parsed if events_parsed else event_start
 
-    room_plan = allot_rooms(guests, rooms, bride_room=bride_room)
+    room_plan = allot_rooms(guests, rooms, bride_room=bride_room, groom_room=groom_room)
 
     names = {g["guestID"]: g.get("name", g["guestID"]) for g in guests}
 
@@ -95,6 +97,43 @@ def build_plan(guests, rooms, vehicles, config_items):
     }
 
 
+def sharing_token(guests, rooms, edits, config):
+    """Detect changes since preview, independent of DynamoDB scan order."""
+    state = [sorted(guests, key=lambda g: g["guestID"]),
+             sorted(rooms, key=lambda r: str(r["number"])), edits,
+             config.get("version"), config.get("bride_room"), config.get("groom_room")]
+    return hashlib.sha256(json.dumps(state, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def save_sharing(edits, config):
+    """Write preferences and advance the plan version in one DynamoDB transaction."""
+    version = config.get("version")
+    values = {":next": {"S": str(int(version or 1) + 1)}}
+    condition = "attribute_not_exists(#v)"
+    if version is not None:
+        condition = "#v = :current"
+        values[":current"] = {"S" if isinstance(version, str) else "N": str(version)}
+    writes = [{"Update": {
+        "TableName": "config", "Key": {"key": {"S": "version"}},
+        "ConditionExpression": condition, "UpdateExpression": "SET #v = :next",
+        "ExpressionAttributeNames": {"#v": "value"}, "ExpressionAttributeValues": values,
+    }}]
+    for gid, choice in edits.items():
+        writes.append({"Update": {
+            "TableName": "guests", "Key": {"guestID": {"S": gid}},
+            "ConditionExpression": "attribute_exists(guestID) AND needs_room = :yes AND "
+                                   "(attribute_not_exists(#f) OR #f = :blank OR #f = :null)",
+            "UpdateExpression": "SET gender = :gender, sharing_preference = :pref",
+            "ExpressionAttributeNames": {"#f": "family"},
+            "ExpressionAttributeValues": {
+                ":gender": {"S": choice["gender"]}, ":pref": {"S": choice["sharing_preference"]},
+                ":yes": {"S": "yes"}, ":blank": {"S": ""}, ":null": {"NULL": True},
+            },
+        }})
+    client = boto3.client("dynamodb", region_name="ap-southeast-2")
+    client.transact_write_items(TransactItems=writes)
+
+
 def lambda_handler(event, context):
     guests   = fix(guests_table.scan()["Items"])
     rooms    = fix(rooms_table.scan()["Items"])
@@ -127,6 +166,15 @@ def lambda_handler(event, context):
         return respond(200, {})
 
     # ── GET /guests ───────────────────────────────────────────────────────────
+    if path.endswith("/parse") and method == "POST":
+        from message_parser import parse_message
+        try:
+            message = json.loads(event.get("body") or "{}")["message"]
+        except (KeyError, ValueError, TypeError):
+            return respond(400, {"error":"A message is required."})
+        result = parse_message(message, config_items, guests, vehicles, rooms)
+        return respond(400 if "error" in result else 200, result)
+
     if path.endswith("/guests") and method == "GET":
         return respond(200, {"guests": fix(guests_table.scan()["Items"])})
 
@@ -145,6 +193,7 @@ def lambda_handler(event, context):
             "guestID":           gid,
             "name":              body.get("name"),
             "family":            body.get("family", ""),
+            "side":              body.get("side", ""),
             "needs_room":        body.get("needs_room", "undecided"),
             "needs_vehicle":     body.get("needs_vehicle", "undecided"),
             "room":              body.get("room", ""),
@@ -205,6 +254,61 @@ def lambda_handler(event, context):
             return respond(400, {"error": "Guest is locked or checked in"})
         guests_table.delete_item(Key={"guestID": gid})
         return respond(200, {"deleted": gid})
+
+    # ── GET /summary ─────────────────────────────────────────────────────────
+    if path.endswith("/summary") and method == "GET":
+        # Rooms summary: run allot_rooms to get current assignments
+        room_plan     = allot_rooms(guests, rooms)
+        assigned_map  = room_plan.get("rooms", {})          # {"101": ["g1","g2"], ...}
+        room_index    = {str(r["number"]): r for r in rooms}
+
+        total_capacity = 0
+        total_assigned = 0
+        by_floor       = {}
+        rooms_with_space = []
+
+        for r in rooms:
+            num      = str(r["number"])
+            cap      = int(r.get("capacity", 0))
+            asn      = len(assigned_map.get(num, []))
+            fl       = str(r.get("floor", "?"))
+            empty    = cap - asn
+
+            total_capacity += cap
+            total_assigned += asn
+
+            if fl not in by_floor:
+                by_floor[fl] = {"capacity": 0, "assigned": 0, "empty": 0}
+            by_floor[fl]["capacity"] += cap
+            by_floor[fl]["assigned"] += asn
+            by_floor[fl]["empty"]    += empty
+
+            if empty > 0:
+                rooms_with_space.append(num)
+
+        rooms_summary = {
+            "total_capacity":  total_capacity,
+            "total_assigned":  total_assigned,
+            "empty_beds":      total_capacity - total_assigned,
+            "by_floor":        by_floor,
+            "rooms_with_space": rooms_with_space,
+        }
+
+        # Vehicles summary: return each vehicle with its seats and availability
+        vehicles_summary = {
+            "total_seats": sum(int(v.get("seats", 0)) for v in vehicles),
+            "cars": [
+                {
+                    "name":           v["name"],
+                    "seats":          int(v.get("seats", 0)),
+                    "available_from": v.get("available_from", "00:00"),
+                    "available":      bool(v.get("available", True)),
+                }
+                for v in vehicles
+            ],
+        }
+
+        return respond(200, {"rooms": rooms_summary, "vehicles": vehicles_summary})
 
     # ── GET /rooms ────────────────────────────────────────────────────────────
     if path.endswith("/rooms") and method == "GET":
@@ -360,6 +464,53 @@ def lambda_handler(event, context):
         updated_config = {item["key"]: item["value"] for item in config_table.scan()["Items"]}
         return respond(200, {"config": updated_config})
 
+    # ── GET /proposals ───────────────────────────────────────────────────────
+    if path.endswith("/proposals") and method == "GET":
+        raw = fix(proposals_table.scan()["Items"])
+
+        # Sort descending by created_at (ISO string sort works correctly)
+        raw.sort(key=lambda p: p.get("created_at", ""), reverse=True)
+
+        def _summary(p):
+            ct     = p.get("change_type", "")
+            change = p.get("change") or {}
+            status = p.get("status", "")
+            if ct == "late_arrival":
+                t = change.get("arrival_time", "")
+                return f"Arrival moved to {t}" if t else "Arrival time changed"
+            if ct == "extra_guests":
+                ng = change.get("new_guests", [])
+                n  = len(ng)
+                names = ", ".join(g.get("name", g.get("guestID", "?")) for g in ng[:3])
+                tail  = f" (+{n - 3} more)" if n > 3 else ""
+                return f"{n} guest{'s' if n != 1 else ''} added: {names}{tail}" if names \
+                    else f"{n} guest{'s' if n != 1 else ''} added"
+            if ct == "cancelled_guest":
+                ids = change.get("guest_ids", [])
+                n   = len(ids)
+                return f"{n} guest{'s' if n != 1 else ''} cancelled: {', '.join(ids[:3])}" \
+                    + (f" (+{n - 3} more)" if n > 3 else "")
+            if ct == "vehicle_breakdown":
+                v = change.get("vehicle_name", "")
+                return f"{v} disabled" if v else "Vehicle breakdown"
+            if ct == "room_unavailable":
+                r = change.get("room_number", "")
+                return f"Room {r} closed" if r else "Room unavailable"
+            if ct == "event_time_change":
+                t = change.get("new_start", "")
+                return f"Event moved to {t}" if t else "Event time changed"
+            return ct.replace("_", " ").capitalize() if ct else "Change proposed"
+
+        public_keys = ("proposal_id", "created_at", "change_type",
+                       "status", "approved_at", "rejected_at")
+        proposals = []
+        for p in raw:
+            entry = {k: p[k] for k in public_keys if k in p}
+            entry["summary"] = _summary(p)
+            proposals.append(entry)
+
+        return respond(200, {"proposals": proposals})
+
     # ── POST /replan ──────────────────────────────────────────────────────────
     if path.endswith("/replan") and method == "POST":
         try:
@@ -371,16 +522,18 @@ def lambda_handler(event, context):
             "arrival_time": config_items.get("arrival_time", "15:00"),
             "event_start":  config_items.get("event_start",  "19:30"),
             "bride_room":   config_items.get("bride_room"),
+            "groom_room":   config_items.get("groom_room"),
             "version":      config_items.get("version", "1"),
         }
 
+        config.update({k: config_items[k] for k in ("events", "groom_room") if k in config_items})
         result = propose_replan(change, guests, rooms, vehicles, config)
 
         if "error" in result:
             return respond(400, result)
 
         # Strip internal keys before storing and returning
-        internal_keys = ["_new_guests", "_new_arrival", "_new_event", "_new_vehicles", "_new_rooms"]
+        internal_keys = ["_new_guests", "_new_arrival", "_new_event", "_new_trip_input", "_new_vehicles", "_new_rooms"]
         to_store = {k: v for k, v in result.items()}
 
         # Store proposal in DynamoDB
@@ -419,18 +572,20 @@ def lambda_handler(event, context):
             return respond(404, {"error": "Proposal not found"})
         item = fix(item)
 
-        if item.get("status") == "approved":
-            return respond(409, {"error": "Proposal already approved"})
+        if item.get("status") != "pending" or item.get("can_approve") is not True:
+            return respond(409, {"error": "Proposal is closed or has unresolved conflicts"})
 
         # Version check
         current_version = int(config_items.get("version", 1))
-        if base_version != current_version:
+        if base_version != current_version or base_version != int(item.get("base_version", -1)):
             return respond(409, {"error": "Plan was updated by someone else. Refresh and try again."})
 
         # Apply new state to DynamoDB
         new_guests   = item["_new_guests"]
         new_arrival  = item["_new_arrival"]
-        new_event    = item["_new_event"]
+        new_event = item.get("_new_trip_input", item.get("_new_event"))
+        if new_event is None:
+            return respond(409, {"error": "Preview the change again"})
         new_vehicles = item["_new_vehicles"]
 
         def to_decimal(obj):
@@ -467,9 +622,17 @@ def lambda_handler(event, context):
             for v in new_vehicles:
                 batch.put_item(Item=to_decimal(v))
 
+        updated_rooms = item.get("_new_rooms", rooms)
+        for room in updated_rooms:
+            if room not in rooms:
+                rooms_table.put_item(Item=to_decimal(room))
+
         # Update config arrival_time and event_start
         config_table.put_item(Item={"key": "arrival_time", "value": new_arrival})
-        config_table.put_item(Item={"key": "event_start",  "value": new_event})
+        if isinstance(new_event, list):
+            config_table.put_item(Item={"key": "events", "value": json.dumps(new_event)})
+        else:
+            config_table.put_item(Item={"key": "event_start", "value": new_event})
 
         # Increment version
         new_version = current_version + 1
@@ -488,7 +651,7 @@ def lambda_handler(event, context):
         fresh_guests   = fix(guests_table.scan()["Items"])
         fresh_vehicles = fix(vehicles_table.scan()["Items"])
         fresh_config   = {i["key"]: i["value"] for i in config_table.scan()["Items"]}
-        return respond(200, build_plan(fresh_guests, rooms, fresh_vehicles, fresh_config))
+        return respond(200, build_plan(fresh_guests, updated_rooms, fresh_vehicles, fresh_config))
 
     # ── POST /reject ──────────────────────────────────────────────────────────
     if path.endswith("/reject") and method == "POST":
@@ -512,28 +675,46 @@ def lambda_handler(event, context):
 
         return respond(200, {"message": "Proposal rejected. No changes made."})
 
-    # ── POST /hello (sharing preview) ─────────────────────────────────────────
-    if method == "POST":
+    # Only an explicit apply request to /hello can persist a sharing preview.
+    if method == "POST" and path.rstrip("/") == "/hello":
         try:
-            body    = json.loads(event.get("body") or "{}")
-            sharing = body.get("sharing", [])
+            body = json.loads(event.get("body") or "{}")
         except (json.JSONDecodeError, TypeError):
             return respond(400, {"error": "Invalid JSON body"})
-
+        sharing = body.get("sharing") if isinstance(body, dict) else None
+        if not isinstance(sharing, list) or not 1 <= len(sharing) <= 99:
+            return respond(400, {"error": "Choose 1 to 99 independent guests."})
         people = {g["guestID"]: g for g in guests}
-        for override in sharing:
-            gid = override.get("guestID")
-            if gid not in people:
-                return respond(400, {"error": f"Unknown guestID: {gid}"})
-            if (people[gid].get("family") or "").strip():
-                return respond(400, {"error": f"{gid} belongs to a family and cannot use sharing overrides"})
+        edits = {}
+        for change in sharing:
+            gid = change.get("guestID") if isinstance(change, dict) else None
+            guest = people.get(gid) if isinstance(gid, str) else None
+            if not guest or gid in edits or (guest.get("family") or "").strip() or guest.get("needs_room") != "yes":
+                return respond(400, {"error": "Choose distinct independent guests who need rooms."})
+            gender = change.get("gender", "prefer_not_to_say")
+            pref = change.get("sharing_preference")
+            if gender not in (*GENDERS, "prefer_not_to_say") or pref not in PREFERENCES:
+                return respond(400, {"error": "Invalid gender or sharing preference."})
+            edits[gid] = {"gender": gender, "sharing_preference": pref}
 
-        overrides      = {o["guestID"]: o for o in sharing}
-        preview_guests = [{**g, **overrides[g["guestID"]]} if g["guestID"] in overrides else g
-                          for g in guests]
-
-        plan = build_plan(preview_guests, rooms, vehicles, config_items)
-        plan["sharing_preview"] = True
+        token = sharing_token(guests, rooms, edits, config_items)
+        updated = [{**g, **edits.get(g["guestID"], {})} for g in guests]
+        plan = build_plan(updated, rooms, vehicles, config_items)
+        if body.get("action") == "apply_sharing":
+            if body.get("preview_token") != token:
+                return respond(409, {"error": "The plan changed. Refresh and preview again."})
+            if plan.get("conflicts"):
+                return respond(409, {"error": "Resolve protected room conflicts first."})
+            try:
+                save_sharing(edits, config_items)
+            except Exception as exc:
+                code = getattr(exc, "response", {}).get("Error", {}).get("Code")
+                if code == "TransactionCanceledException":
+                    return respond(409, {"error": "Update cancelled. Refresh and preview again."})
+                print("Sharing transaction failed:", code or type(exc).__name__)
+                return respond(503, {"error": "Could not confirm the save. Refresh before retrying."})
+            return respond(200, {"sharing_saved": True, "count": len(edits)})
+        plan.update(sharing_preview=True, preview_token=token)
         return respond(200, plan)
 
     # ── GET: saved plan ───────────────────────────────────────────────────────

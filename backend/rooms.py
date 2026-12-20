@@ -33,7 +33,7 @@ def tier(g):
 
 
 def allot_rooms(guests, rooms, *, priority=DEFAULT, bride_room=None,
-                allow_sharing=False, split_families=None):
+                groom_room=None, allow_sharing=False, split_families=None):
     """
     Allot rooms to guests.
     split_families=None means ALL families auto-split if they don't fit in one room.
@@ -46,6 +46,18 @@ def allot_rooms(guests, rooms, *, priority=DEFAULT, bride_room=None,
         raise ValueError("Expected access, relative and other once each")
     if split_families is None:
         split_families = []  # auto_split handles it dynamically
+
+    # Auto-derive wishes from side field
+    enriched = []
+    for g in guests:
+        side = g.get("side", "")
+        wishes = list(g.get("wishes") or [])
+        if side == "bride" and "bride" not in wishes:
+            wishes.append("bride")
+        elif side == "groom" and "groom" not in wishes:
+            wishes.append("groom")
+        enriched.append({**g, "wishes": wishes})
+    guests = enriched
     inventory = {str(r["number"]): r for r in rooms}
     people = {g["guestID"]: g for g in guests}
     if len(people) != len(guests) or len(inventory) != len(rooms):
@@ -114,6 +126,11 @@ def allot_rooms(guests, rooms, *, priority=DEFAULT, bride_room=None,
                 return None, "missing bride's room"
             targets = {str(bride_room)}
             label = f"the bride in room {bride_room}"
+        elif wish == "groom":
+            if groom_room is None or str(groom_room) not in inventory:
+                return None, "missing groom's room"
+            targets = {str(groom_room)}
+            label = f"the groom in room {groom_room}"
         elif wish == "family":
             target = g.get("near_family")
             if not target:
