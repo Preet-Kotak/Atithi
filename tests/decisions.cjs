@@ -35,7 +35,7 @@ const assert = require("node:assert/strict");
       const {statusCode, body, headers} = await response;
       await route.fulfill({status:statusCode,body,headers});
     });
-    await page.goto(pathToFileURL(resolve(__dirname,"../frontend/index.html")).href);
+    await page.goto(pathToFileURL(resolve(__dirname,"../frontend/dashboard.html")).href);
     const preview = async time => {
       await page.click("#open-replan");
       await page.fill('[name="arrival_time"]',time);

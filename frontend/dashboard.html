@@ -1,0 +1,745 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atithi – Wedding Planner</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #fdf6f0;
+      color: #2d2d2d;
+      min-height: 100vh;
+      padding: 1.5rem;
+    }
+
+    /* ── Header ── */
+    header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+    header h1 { font-size: 2rem; color: #b5451b; letter-spacing: 1px; }
+    header p  { color: #aaa; font-size: 0.9rem; margin-top: 0.3rem; }
+
+    /* ── Warnings ── */
+    #warnings-section {
+      max-width: 1000px;
+      margin: 0 auto 1.5rem;
+      background: #fdecea;
+      border: 1px solid #e57373;
+      border-left: 5px solid #c0392b;
+      border-radius: 8px;
+      padding: 1rem 1.2rem;
+    }
+    #warnings-section h3 {
+      color: #c0392b;
+      font-size: 0.95rem;
+      margin-bottom: 0.6rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    #warnings-section ul { list-style: none; padding: 0; }
+    #warnings-section ul li {
+      font-size: 0.88rem;
+      color: #7b1a1a;
+      padding: 0.3rem 0;
+      border-bottom: 1px solid #f5c6c6;
+    }
+    #warnings-section ul li:last-child { border-bottom: none; }
+
+    /* ── Section headings ── */
+    .section-title {
+      max-width: 1000px;
+      margin: 1.5rem auto 0.8rem;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #b5451b;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      border-bottom: 2px solid #f0ddd4;
+      padding-bottom: 0.4rem;
+    }
+
+    /* ── Room grid ── */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1rem;
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+      border-left: 4px solid #b5451b;
+    }
+    .card h2 {
+      font-size: 0.95rem;
+      color: #b5451b;
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .card h2 span {
+      font-size: 0.75rem;
+      color: #bbb;
+      font-weight: normal;
+    }
+    .card ul { list-style: none; padding: 0; }
+    .card ul li {
+      padding: 0.28rem 0;
+      font-size: 0.9rem;
+      border-bottom: 1px solid #f5ece6;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .card ul li:last-child { border-bottom: none; }
+    .badge {
+      font-size: 0.65rem;
+      padding: 0.1rem 0.4rem;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+    .badge-lock    { background: #fde8dc; color: #b5451b; }
+    .badge-checkin { background: #e8f5e9; color: #2e7d32; }
+    .badge-elder   { background: #fff3e0; color: #e65100; }
+    .badge-wc      { background: #e3f2fd; color: #1565c0; }
+
+    /* ── Trip timeline ── */
+    .trips-list {
+      max-width: 1000px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+    .trip-card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 0.9rem 1.2rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      border-left: 4px solid #e07b3a;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem 1.2rem;
+    }
+    .trip-card.missed { border-left-color: #c0392b; background: #fff8f8; }
+    .trip-card.standby-run { border-left-color: #8d6e63; }
+    .trip-leg {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #e07b3a;
+      min-width: 130px;
+    }
+    .trip-card.missed   .trip-leg { color: #c0392b; }
+    .trip-card.standby-run .trip-leg { color: #8d6e63; }
+    .trip-time {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #2d2d2d;
+      white-space: nowrap;
+    }
+    .trip-arrow { color: #bbb; font-size: 1rem; }
+    .trip-car {
+      font-size: 0.85rem;
+      color: #666;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .trip-riders {
+      font-size: 0.85rem;
+      color: #555;
+      flex: 1;
+    }
+    .assumed-tag {
+      font-size: 0.72rem;
+      background: #fff3e0;
+      color: #e65100;
+      border-radius: 10px;
+      padding: 0.1rem 0.5rem;
+    }
+    .missed-tag {
+      font-size: 0.72rem;
+      background: #fdecea;
+      color: #c0392b;
+      border-radius: 10px;
+      padding: 0.1rem 0.5rem;
+    }
+
+    /* ── Standby box ── */
+    .standby-box {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: #fff8f0;
+      border: 1px solid #f0c89a;
+      border-left: 4px solid #e07b3a;
+      border-radius: 8px;
+      padding: 0.8rem 1.2rem;
+      font-size: 0.88rem;
+      color: #7a4a1e;
+    }
+    .standby-box strong { color: #b5451b; }
+
+    /* ── Pill lists ── */
+    .section {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+    .pill-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .pill {
+      border-radius: 20px;
+      padding: 0.3rem 0.9rem;
+      font-size: 0.88rem;
+    }
+    .pill-pending    { background: #fff3e0; color: #e65100; }
+    .pill-unassigned { background: #efefef; color: #666; }
+    .pill-vpending   { background: #e3f2fd; color: #1565c0; }
+    .pill-independent { background: #f3e5f5; color: #6a1b9a; }
+
+    /* ── Status / loading ── */
+    #status {
+      text-align: center;
+      color: #aaa;
+      margin-top: 3rem;
+      font-size: 0.9rem;
+    }
+    .error { color: #c0392b !important; }
+
+    /* ── Independent sharing panel ── */
+    #sharing {
+      max-width: 1000px;
+      margin: 0 auto 0;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      border-left: 4px solid #9c27b0;
+    }
+    #sharing summary {
+      cursor: pointer;
+      color: #6a1b9a;
+      font-weight: 700;
+      padding: 1rem 1.2rem;
+      font-size: 0.95rem;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    #sharing summary::before { content: ""; }
+    #sharing-inner { padding: 0 1.2rem 1.2rem; }
+    #sharing p, #sharing label { font-size: 0.88rem; }
+    #sharing-source { color: #888; margin-bottom: 0.8rem; }
+    #sharing form { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: flex-end; margin-bottom: 0.8rem; }
+    #sharing label { display: grid; gap: 0.2rem; font-size: 0.85rem; color: #555; }
+    #sharing select, #sharing button {
+      font: inherit; padding: 0.5rem 0.7rem; border-radius: 6px;
+      border: 1px solid #ddb8a7; background: white; font-size: 0.85rem;
+    }
+    #sharing button { cursor: pointer; background: #6a1b9a; color: white; border-color: #6a1b9a; }
+    #sharing #example, #sharing #discard { background: #fff; color: #6a1b9a; }
+    #sharing #preview { margin-right: 0.4rem; }
+    #sharing button:disabled { opacity: 0.5; }
+    #choices { margin: 0.5rem 0; list-style: none; }
+    #choices li { padding: 0.4rem 0; border-bottom: 1px solid #f0e8e0; font-size: 0.85rem; }
+    #choices li button { background: transparent; color: #6a1b9a; border: 0; padding: 0.3rem; cursor: pointer; }
+    #example-rooms { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.5rem; margin-top: 0.6rem; }
+    #example-rooms article { background: #fdf6f0; border-radius: 8px; padding: 0.7rem; font-size: 0.85rem; line-height: 1.5; }
+    #example-rooms strong { display: block; color: #6a1b9a; }
+    #feedback { font-weight: 600; font-size: 0.85rem; color: #555; margin-top: 0.5rem; }
+
+    /* ── Insight card ── */
+    .insight-card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 1rem 1.4rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      border-left: 4px solid #2e7d32;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem 2rem;
+      align-items: flex-start;
+    }
+    .insight-card.warn { border-left-color: #c0392b; }
+    .insight-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 80px;
+    }
+    .insight-stat .num {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #b5451b;
+      line-height: 1;
+    }
+    .insight-stat .label {
+      font-size: 0.72rem;
+      color: #999;
+      text-align: center;
+      margin-top: 0.2rem;
+    }
+    .insight-note {
+      font-size: 0.85rem;
+      color: #555;
+      flex: 1;
+      min-width: 200px;
+      line-height: 1.6;
+    }
+    .insight-note strong { color: #b5451b; }
+
+    details { scroll-margin-top: 0; }
+    details summary:focus { outline: none; }
+    details summary::-webkit-details-marker { display: none; }
+
+    @media (max-width: 600px) {
+      body { padding: 1rem; }
+      .trip-card { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+  <link rel="stylesheet" href="coordinator.css">
+  <link rel="stylesheet" href="replan.css">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+
+<a class="skip" href="#workspace">Skip to workspace</a>
+<div class="layout"><aside class="rail"><a class="brand" href="index.html" aria-label="Atithi home"><img class="wedding-mark" src="wedding-mark.svg" alt="" width="46" height="38"> Atithi</a>
+<details class="rail-menu" open><summary>Workspace menu</summary>
+<nav class="sections" aria-label="Workspace sections">
+<a href="#workspace">Overview</a><a href="#directory">Guest directory</a>
+<a href="#room-area">Room assignments</a><a href="#sharing">Sharing preferences</a>
+<a href="#trip-area">Vehicle trips</a><a href="#history">Proposal history</a>
+</nav>  <nav id="manage" aria-label="Coordinator tools">
+    <strong>Manage wedding</strong>
+    <button data-list="guests">Edit guest</button>
+    <button data-list="rooms">Edit room</button>
+    <button data-list="vehicles">Edit vehicle</button>
+    <button data-list="guests" data-add>+ Add guest</button>
+    <button data-list="rooms" data-add>+ Add room</button>
+    <button data-list="vehicles" data-add>+ Add vehicle</button>
+    <button data-list="events">Manage events</button>
+    <button class="accent" id="open-replan">Replan</button>
+  </nav></details></aside>
+<main id="workspace" tabindex="-1"><div class="workspace-head" style="background-color: #f7f4eb; border:2px solid #d8d6c7; padding: 20px 0 10px 10px; border-radius: 5px;"><a href="index.html">Atithi / Home</a><h1>Wedding workspace</h1><p>Guest arrangements, transport and changes to your plan.</p></div>
+  <p id="notice" role="status"></p>
+  <div id="tools">
+    <details id="directory"><summary>Find guests</summary>
+      <input id="search-guests" type="search" aria-label="Search guests" placeholder="Name, family, ID or room">
+      <select id="guest-filter" aria-label="Filter guests">
+        <option value="">All guests</option><option value="locked">Locked</option>
+        <option value="checked_in">Checked in</option><option value="elder">Elders</option>
+        <option value="wheelchair">Wheelchair users</option><option value="solo">Independent</option>
+        <option value="pending">Undecided</option><option value="unassigned">Unassigned</option>
+      </select>
+      <div id="guest-results"></div>
+    </details>
+    <details id="capacity"><summary>Spare capacity</summary><div id="capacity-data"></div></details>
+    <details id="problems"><summary>Problems</summary><div id="problem-data"></div></details>
+    <details id="history"><summary>Proposal history</summary>
+      <select id="history-filter" aria-label="Filter proposal history">
+        <option value="">All statuses</option><option>pending</option><option>approved</option><option>rejected</option>
+      </select>
+      <button id="reload-history">Refresh</button>
+      <div id="history-data"></div>
+    </details>
+  </div>
+  <section id="drafts" hidden aria-labelledby="draft-title">
+    <h2 id="draft-title">Ready to send — paste into WhatsApp</h2>
+    <p>Review each draft before copying. No messages are sent automatically.</p>
+    <p id="draft-status" role="status"></p>
+    <div id="draft-list"></div>
+  </section>
+  <dialog id="replan" aria-labelledby="rp-title">
+    <div class="rp-head">
+      <h2 id="rp-title">Plan a change</h2>
+      <button type="button" id="rp-close" aria-label="Close preview">×</button>
+    </div>
+    <form id="rp-form">
+      <p>Preview the impact before changing the saved wedding plan.</p>
+      <label>Coordinator message<textarea id="rp-message" maxlength="2000"></textarea></label>
+      <button type="button" id="rp-parse">Read message</button><div id="rp-options"></div>
+      <label>What changed?
+        <select name="change_type" id="rp-kind">
+          <option value="late_arrival">Late arrival</option>
+          <option value="extra_guests">Extra guests</option>
+          <option value="cancelled_guest">Guest cancellation</option>
+          <option value="vehicle_breakdown">Vehicle breakdown</option>
+          <option value="room_unavailable">Room unavailable</option>
+          <option value="event_time_change">Event time change</option>
+        </select>
+      </label>
+      <div id="rp-fields"></div>
+      <p id="rp-error" role="alert"></p>
+      <button type="button" id="rp-retry" hidden>Retry loading</button>
+      <button class="primary" id="rp-submit">Preview changes</button>
+    </form>
+    <section id="rp-review" hidden>
+      <div id="rp-result"></div>
+      <p id="rp-decision" role="alert"></p>
+      <div class="rp-actions">
+        <button id="rp-edit">Edit change</button>
+        <button id="rp-reject">Reject proposal</button>
+        <button id="rp-approve" class="primary" disabled>Approve plan</button>
+      </div>
+    </section>
+  </dialog>
+  <dialog id="record" aria-labelledby="record-title">
+    <form id="record-form">
+      <div class="record-head">
+        <h2 id="record-title"></h2>
+        <button type="button" id="dismiss" aria-label="Close editor">×</button>
+      </div>
+      <div id="record-fields"></div>
+      <p id="record-error" role="alert"></p>
+      <div class="record-actions">
+        <button type="button" id="remove" hidden>Delete guest</button>
+        <button type="button" id="retry" hidden>Retry loading</button>
+        <button class="accent" id="save-record">Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <details class="alerts"><summary>Planning alerts</summary>
+  <div id="warnings-section" style="display:none">
+    <h3>Alerts</h3>
+    <ul id="warnings-list"></ul>
+  </div>
+
+  </details><div id="room-area"></div>
+  <div class="section-title" id="rooms-title" style="display:none">Room assignments</div>
+  <div id="rooms-grid" class="grid"></div>
+
+  <!-- Pending rooms -->
+  <div class="section-title" id="pending-title" style="display:none">Awaiting room confirmation</div>
+  <div class="section">
+    <div class="pill-list" id="pending-list"></div>
+  </div>
+
+  <!-- Unassigned -->
+  <div class="section-title" id="unassigned-title" style="display:none">Guests awaiting a room</div>
+  <div class="section">
+    <div class="pill-list" id="unassigned-list"></div>
+  </div>
+
+  <!-- Independent guests -->
+  <div class="section-title" id="independent-title" style="display:none">Independent guests</div>
+  <div class="section">
+    <div class="pill-list" id="independent-list"></div>
+  </div>
+  <details id="sharing" style="display:none">
+    <summary>Sharing preferences</summary>
+    <div id="sharing-inner">
+      <p id="sharing-source"></p>
+      <button type="button" id="example">Try a sharing example</button>
+      <div id="sharing-tools" hidden>
+        <form id="preferences">
+          <label>Guest<select id="solo" required></select></label>
+          <label>Gender<select id="gender">
+            <option value="prefer_not_to_say">Prefer not to say</option>
+            <option value="female">Female</option>
+            <option value="male">Male</option>
+            <option value="non_binary">Non-binary</option>
+          </select></label>
+          <label>Sharing<select id="choice">
+            <option value="private">Private room</option>
+            <option value="same_gender">Same gender only</option>
+            <option value="anyone">Anyone</option>
+            <option value="undecided">Undecided</option>
+          </select></label>
+          <button>Stage choice</button>
+        </form>
+        <ul id="choices"></ul>
+        <button id="preview" disabled>Preview plan</button>
+        <button id="discard">Discard</button>
+        <p id="feedback" role="status"></p>
+        <div id="sharing-review" hidden>
+          <h4>Room changes</h4>
+          <ul id="sharing-diff"></ul>
+          <button id="apply-sharing" disabled>Apply changes</button>
+        </div>
+        <div id="example-rooms"></div>
+      </div>
+    </div>
+  </details>
+
+  <div id="trip-area"></div>
+  <div class="section-title" id="trips-title" style="display:none">Trip schedule</div>
+
+  <!-- Insights -->
+  <div class="section" id="insights-box" style="display:none">
+    <div class="insight-card" id="insights-inner"></div>
+  </div>
+
+  <label class="section" hidden id="trip-picker">Filter trips by event
+    <select id="trip-event"></select>
+  </label>
+  <div class="trips-list" id="trips-list"></div>
+
+  <!-- Standby -->
+  <div class="section-title" id="standby-title" style="display:none">Standby vehicle</div>
+  <div class="section">
+    <div id="standby-box"></div>
+  </div>
+
+  <!-- Vehicle pending -->
+  <div class="section-title" id="vpending-title" style="display:none">Awaiting transport confirmation</div>
+  <div class="section">
+    <div class="pill-list" id="vpending-list"></div>
+  </div>
+
+  <div id="status">Loading plan…</div></main></div>
+
+  <script src="trip-events.js"></script>
+  <script src="coordinator.js"></script>
+  <script src="tools.js"></script>
+  <script src="replan.js"></script>
+  <script src="sharing.js"></script>
+  <script>
+    const API = "https://18nzkk6s01.execute-api.ap-southeast-2.amazonaws.com/default/hello";
+
+    function show(id) { document.getElementById(id).style.display = ""; }
+    function hide(id) { document.getElementById(id).style.display = "none"; }
+
+    async function loadPlan() {
+      document.getElementById("drafts").hidden = true;
+      document.getElementById("draft-list").replaceChildren();
+      const status = document.getElementById("status");
+      try {
+        const res = await fetch(API, {cache:"no-store"});
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const plan = typeof data.body === "string" ? JSON.parse(data.body) : data;
+        status.textContent = "";
+        showPlan(plan);
+        await setSavedPlan(plan);
+        window.weddingTools?.refresh(plan);
+        return plan;
+      } catch (err) {
+        status.textContent = "Failed to load plan.";
+        status.classList.add("error");
+        console.error(err);
+        return false;
+      }
+    }
+
+    function showPlan(plan) {
+      window.visibleWedding = plan;
+      // Clear everything
+      ["rooms-grid","pending-list","unassigned-list","independent-list",
+       "trips-list","standby-box","vpending-list","warnings-list","insights-inner"]
+        .forEach(id => document.getElementById(id).replaceChildren());
+      ["warnings-section","rooms-title","pending-title","unassigned-title",
+       "independent-title","sharing","trips-title","standby-title","vpending-title","insights-box"]
+        .forEach(id => hide(id));
+
+      // Warnings
+      const warnings = [...(plan.conflicts || []), ...(plan.warnings || [])];
+      if (warnings.length) {
+        show("warnings-section");
+        const list = document.getElementById("warnings-list");
+        warnings.forEach(w => {
+          const li = document.createElement("li");
+          li.textContent = w;
+          list.append(li);
+        });
+      }
+
+      // Rooms
+      const rooms = plan.rooms || {};
+      if (Object.keys(rooms).length) {
+        show("rooms-title");
+        const grid = document.getElementById("rooms-grid");
+      Object.entries(rooms).forEach(([room, data]) => {
+          const guests   = data.guests || data;  // backwards compat
+          const capacity = data.capacity || guests.length;
+          const card = document.createElement("div");
+          card.className = "card";
+          card.dataset.room = room;
+          const h2 = document.createElement("h2");
+          h2.textContent = "Room " + room;
+          const cap = document.createElement("span");
+          cap.textContent = guests.length + "/" + capacity;
+          h2.append(cap);
+          const ul = document.createElement("ul");
+          guests.forEach(g => {
+            const li = document.createElement("li");
+            li.dataset.guest = g.id || g.guestID || g;
+            li.textContent = g.name || g.id || g;
+            ul.append(li);
+          });
+          card.append(h2, ul);
+          grid.append(card);
+        });
+      }
+
+      window.weddingTools?.decorate();
+
+      // Pending rooms
+      renderPills("pending-list", "pending-title", plan.pending || [], "pill-pending");
+
+      // Unassigned
+      renderPills("unassigned-list", "unassigned-title", plan.unassigned || [], "pill-unassigned");
+
+      // Independent guests
+      const independent = plan.independent || [];
+      if (independent.length) {
+        show("independent-title");
+        show("sharing");
+        const list = document.getElementById("independent-list");
+        independent.forEach(g => {
+          const pill = document.createElement("span");
+          pill.className = "pill pill-independent";
+          pill.textContent = g.name || g.id;
+          list.append(pill);
+        });
+      }
+
+      // Trips — handle both multi-event (dict) and single-event (list)
+      const tripsByEvent = tripEvents.groups(plan);
+      const isMultiEvent = !Array.isArray(plan.trips);
+      const picker = document.getElementById("trip-event");
+      tripEvents.filter(picker,[...tripsByEvent.keys()],picker.value);
+      if (tripsByEvent.size) {
+        show("trips-title");
+
+        // Insights (single-event only)
+        const ins = plan.insights;
+        if (ins && !isMultiEvent) {
+          show("insights-box");
+          const box = document.getElementById("insights-inner");
+          box.className = "insight-card" + (ins.fleet_sufficient ? "" : " warn");
+          const stats = [
+            { num: ins.guests_needing_vehicle, label: "Guests needing transport" },
+            { num: ins.total_seats_available,  label: "Total seats available" },
+            { num: ins.rounds_needed,          label: "Rounds needed" },
+            { num: ins.time_needed_minutes + " min", label: "Total time needed" },
+            { num: ins.recommended_start,      label: "Start by" },
+          ];
+          stats.forEach(s => {
+            const div = document.createElement("div");
+            div.className = "insight-stat";
+            div.innerHTML = `<span class="num">${s.num}</span><span class="label">${s.label}</span>`;
+            box.append(div);
+          });
+          const note = document.createElement("div");
+          note.className = "insight-note";
+          note.textContent = ins.note;
+          box.append(note);
+        }
+
+        const container = document.getElementById("trips-list");
+
+        picker.onchange = () => {
+          for (const group of container.children) {
+            group.hidden = Boolean(picker.value && group.dataset.event !== picker.value);
+            if (picker.value && !group.hidden) group.open = true;
+          }
+        };
+        tripsByEvent.forEach((trips, eventName) => {
+
+          // Collapsible section per event
+          const details = document.createElement("details");
+          details.dataset.event = eventName;
+          details.open = true;
+          details.className = "schedule-event";
+          const summary = document.createElement("summary");
+          const title = document.createElement("strong");
+          title.textContent = eventName || "All trips";
+          const count = document.createElement("span");
+          count.textContent = trips.length + (trips.length === 1 ? " trip" : " trips");
+          summary.append(title, " ", count);
+          details.append(summary);
+
+          const inner = document.createElement("div");
+          inner.className = "schedule-rows";
+
+          if (!trips.length) inner.textContent = "No trips scheduled for this event.";
+          const departures = new Map();
+          for (const trip of trips) {
+            const key = JSON.stringify([trip.leg,trip.departure_day,trip.departure,trip.arrival_day,trip.arrival]);
+            if (!departures.has(key)) departures.set(key, []);
+            departures.get(key).push(trip);
+          }
+          for (const batch of [...departures.values()].sort((a,b) =>
+            (a[0].departure_day || 0)-(b[0].departure_day || 0) || a[0].departure.localeCompare(b[0].departure))) {
+            const first = batch[0], group = document.createElement("section");
+            group.className = "departure";
+            const title = document.createElement("h3");
+            title.textContent = tripEvents.time(first,"departure")+" → "+tripEvents.time(first,"arrival");
+            const route = document.createElement("span");
+            route.textContent = tripEvents.label(first.leg);
+            title.append(route);
+            const info = document.createElement("p");
+            const guests = batch.reduce((n,t) => n+t.riders.length,0);
+            const estimated = batch.every(t => t.travel_time_assumed);
+            info.textContent = batch.length+" "+(batch.length===1?"car":"cars")+" · "+guests+" guests"+(estimated?" · Estimated travel time: 30 min":"");
+            group.append(title,info);
+            for (const t of batch) {
+              const row=document.createElement("details"), head=document.createElement("summary");
+              row.className="manifest"; row.open=!matchMedia("(max-width:720px)").matches;
+              head.textContent=t.car+" · "+t.riders.length+" guests";
+              const names=document.createElement("div");
+              names.textContent=(t.rider_names || t.riders).join(", ");
+              row.append(head,names);
+              for (const note of [t.misses_ceremony && "Arrives after ceremony start",t.standby_run && "Standby run",!estimated && t.travel_time_assumed && "Estimated travel time: 30 min"].filter(Boolean)) {
+                const label=document.createElement("small"); label.textContent=note; row.append(label);
+              }
+              group.append(row);
+            }
+            inner.append(group);
+          }
+
+          details.append(inner);
+          container.append(details);
+        });
+        picker.onchange();
+      }
+
+      // Standby
+      const standby = plan.standby;
+      if (standby) {
+        show("standby-title");
+        const box = document.getElementById("standby-box");
+        const div = document.createElement("div");
+        div.className = "standby-box";
+        const car = document.createElement("strong");
+        car.textContent = standby.car;
+        div.append(car, " · " + standby.seats + " seats · Available from " +
+          standby.available_from, document.createElement("br"), standby.note || "");
+        box.append(div);
+      }
+
+      // Vehicle pending
+      renderPills("vpending-list", "vpending-title", plan.vehicle_pending || [], "pill-vpending");
+    }
+
+    function renderPills(listId, titleId, items, cls) {
+      if (!items.length) return;
+      show(titleId);
+      const list = document.getElementById(listId);
+      items.forEach(g => {
+        const pill = document.createElement("span");
+        pill.className = "pill " + cls;
+        pill.textContent = g.name || g.id || g;
+        list.append(pill);
+      });
+    }
+
+    const setSavedPlan = setupSharing();
+    const initialLoad = loadPlan();
+  </script>
+</body>
+</html>

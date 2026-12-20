@@ -37,7 +37,7 @@ const {chromium} = require("playwright");
       }
       return route.fulfill({status,json,headers:{"Access-Control-Allow-Origin":"*"}});
     });
-    await page.goto(pathToFileURL(resolve(__dirname,"../frontend/index.html")).href);
+    await page.goto(pathToFileURL(resolve(__dirname,"../frontend/dashboard.html")).href);
     const click = name => page.getByRole("button",{name,exact:true}).first().click();
     const field = name => page.locator('#record [name="'+name+'"]');
     async function save(method,path) {
