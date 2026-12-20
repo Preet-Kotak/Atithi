@@ -36,7 +36,7 @@ const assert = require("node:assert/strict");
       await page.waitForSelector("#record",{state:"hidden"});
     };
     const close = () => page.click("#dismiss");
-    await page.goto(pathToFileURL(resolve(__dirname,"../frontend/index.html")).href);
+    await page.goto(pathToFileURL(resolve(__dirname,"../frontend/dashboard.html")).href);
     await page.locator(".floor-label").first().waitFor();
     await page.locator("#rooms-grid .badge-lock").first().waitFor();
     await page.click("#capacity summary");

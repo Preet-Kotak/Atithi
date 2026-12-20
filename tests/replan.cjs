@@ -54,7 +54,7 @@ function propose(change) {
       } else if (path !== "hello") json = {[path]:fixture[path]};
       return route.fulfill({status,json,headers:{"Access-Control-Allow-Origin":"*"}});
     });
-    await page.goto(pathToFileURL(resolve(root,"frontend/index.html")).href);
+    await page.goto(pathToFileURL(resolve(root,"frontend/dashboard.html")).href);
     await page.selectOption("#trip-event","Sangeet");
     assert.equal(await page.locator("#trips-list details:visible").count(),1);
     await page.click("#open-replan");
