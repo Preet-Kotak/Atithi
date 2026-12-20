@@ -24,3 +24,16 @@
 #workspace :is(#record,#replan,#tools,#sharing) fieldset{border:1px solid #cfd5ca;border-radius:5px}
 #workspace :is(#record,#replan,#tools,#sharing) button{border-radius:5px;font-weight:550}
 #workspace :is(#save-record,#rp-submit,#rp-approve,#apply-sharing):enabled{background:var(--pine);color:white;border-color:var(--pine)}
+
+/* Event manifests */
+#workspace .schedule-event{border:1px solid #c8d0c5;background:#fffef9;border-radius:6px;overflow:hidden;margin:12px 0}
+.schedule-event>summary{display:flex;align-items:center;gap:12px;padding:14px 18px;background:#e9eee6;color:#203f35;cursor:pointer;list-style:none}
+.schedule-event>summary::-webkit-details-marker{display:none}
+.schedule-event>summary strong{font:23px Georgia,serif}.schedule-event>summary span{margin-left:auto;font:14px system-ui}
+.schedule-event>summary::after{content:"+";width:1em;text-align:center}.schedule-event[open]>summary::after{content:"−"}
+#workspace .schedule-rows .trip-card{display:grid;grid-template-columns:minmax(118px,1fr) minmax(140px,1.3fr) minmax(72px,.6fr) minmax(145px,2fr);align-items:baseline;gap:6px 16px;border:none;border-top:1px solid #dce0d6;border-radius:0;padding:13px 18px;box-shadow:none}
+.schedule-rows .trip-time{font:600 14px/1.5 system-ui;font-variant-numeric:tabular-nums;color:#293e33}
+.schedule-rows .trip-leg,.schedule-rows .trip-car,.schedule-rows .trip-riders{font:14px/1.5 system-ui;color:#425348;min-width:0}
+.schedule-rows .trip-riders{color:#596359}.schedule-rows .trip-card>span{grid-column:2/-1;justify-self:start}
+#trip-picker select{padding:8px 12px;border:1px solid #adb9ad;border-radius:4px;color:#233c34;background:white}
+@media(max-width:1000px){#workspace .schedule-rows .trip-card{grid-template-columns:1fr 1fr}.schedule-rows .trip-riders{grid-column:1/-1}.schedule-rows .trip-card>span{grid-column:1/-1}}
