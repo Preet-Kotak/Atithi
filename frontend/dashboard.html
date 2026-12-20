@@ -660,58 +660,47 @@
           title.textContent = eventName || "All trips";
           const count = document.createElement("span");
           count.textContent = trips.length + (trips.length === 1 ? " trip" : " trips");
-          summary.append(title, count);
+          summary.append(title, " ", count);
           details.append(summary);
 
           const inner = document.createElement("div");
           inner.className = "schedule-rows";
 
           if (!trips.length) inner.textContent = "No trips scheduled for this event.";
-          trips.forEach(t => {
-            const card = document.createElement("div");
-            card.className = "trip-card" +
-              (t.misses_ceremony ? " missed" : "") +
-              (t.standby_run ? " standby-run" : "");
-
-
-            const leg = document.createElement("div");
-            leg.className = "trip-leg";
-            leg.textContent = tripEvents.label(t.leg);
-
-            const time = document.createElement("div");
-            time.className = "trip-time";
-            time.textContent = tripEvents.time(t,"departure") + " → " + tripEvents.time(t,"arrival");
-
-            const carDiv = document.createElement("div");
-            carDiv.className = "trip-car";
-            carDiv.textContent = t.car;
-
-            const riders = document.createElement("div");
-            riders.className = "trip-riders";
-            riders.textContent = (t.rider_names || t.riders || []).join(", ");
-
-            card.append(time, leg, carDiv, riders);
-
-            if (t.travel_time_assumed) {
-              const tag = document.createElement("span");
-              tag.className = "assumed-tag";
-              tag.textContent = "30 min assumed";
-              card.append(tag);
+          const departures = new Map();
+          for (const trip of trips) {
+            const key = JSON.stringify([trip.leg,trip.departure_day,trip.departure,trip.arrival_day,trip.arrival]);
+            if (!departures.has(key)) departures.set(key, []);
+            departures.get(key).push(trip);
+          }
+          for (const batch of [...departures.values()].sort((a,b) =>
+            (a[0].departure_day || 0)-(b[0].departure_day || 0) || a[0].departure.localeCompare(b[0].departure))) {
+            const first = batch[0], group = document.createElement("section");
+            group.className = "departure";
+            const title = document.createElement("h3");
+            title.textContent = tripEvents.time(first,"departure")+" → "+tripEvents.time(first,"arrival");
+            const route = document.createElement("span");
+            route.textContent = tripEvents.label(first.leg);
+            title.append(route);
+            const info = document.createElement("p");
+            const guests = batch.reduce((n,t) => n+t.riders.length,0);
+            const estimated = batch.every(t => t.travel_time_assumed);
+            info.textContent = batch.length+" "+(batch.length===1?"car":"cars")+" · "+guests+" guests"+(estimated?" · Estimated travel time: 30 min":"");
+            group.append(title,info);
+            for (const t of batch) {
+              const row=document.createElement("details"), head=document.createElement("summary");
+              row.className="manifest"; row.open=!matchMedia("(max-width:720px)").matches;
+              head.textContent=t.car+" · "+t.riders.length+" guests";
+              const names=document.createElement("div");
+              names.textContent=(t.rider_names || t.riders).join(", ");
+              row.append(head,names);
+              for (const note of [t.misses_ceremony && "Arrives after ceremony start",t.standby_run && "Standby run",!estimated && t.travel_time_assumed && "Estimated travel time: 30 min"].filter(Boolean)) {
+                const label=document.createElement("small"); label.textContent=note; row.append(label);
+              }
+              group.append(row);
             }
-            if (t.misses_ceremony) {
-              const tag = document.createElement("span");
-              tag.className = "missed-tag";
-              tag.textContent = "Misses ceremony";
-              card.append(tag);
-            }
-            if (t.standby_run) {
-              const tag = document.createElement("span");
-              tag.className = "assumed-tag";
-              tag.textContent = "Standby run";
-              card.append(tag);
-            }
-            inner.append(card);
-          });
+            inner.append(group);
+          }
 
           details.append(inner);
           container.append(details);

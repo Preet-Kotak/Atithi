@@ -29,7 +29,7 @@
 #workspace .schedule-event{border:1px solid #c8d0c5;background:#fffef9;border-radius:6px;overflow:hidden;margin:12px 0}
 .schedule-event>summary{display:flex;align-items:center;gap:12px;padding:14px 18px;background:#e9eee6;color:#203f35;cursor:pointer;list-style:none}
 .schedule-event>summary::-webkit-details-marker{display:none}
-.schedule-event>summary strong{font:23px Georgia,serif}.schedule-event>summary span{margin-left:auto;font:14px system-ui}
+.schedule-event>summary strong{font:23px Georgia,serif}.schedule-event>summary span{margin-inline-start:auto;padding-inline-start:12px;white-space:nowrap;font:14px system-ui}
 .schedule-event>summary::after{content:"+";width:1em;text-align:center}.schedule-event[open]>summary::after{content:"−"}
 #workspace .schedule-rows .trip-card{display:grid;grid-template-columns:minmax(118px,1fr) minmax(140px,1.3fr) minmax(72px,.6fr) minmax(145px,2fr);align-items:baseline;gap:6px 16px;border:none;border-top:1px solid #dce0d6;border-radius:0;padding:13px 18px;box-shadow:none}
 .schedule-rows .trip-time{font:600 14px/1.5 system-ui;font-variant-numeric:tabular-nums;color:#293e33}
@@ -37,3 +37,7 @@
 .schedule-rows .trip-riders{color:#596359}.schedule-rows .trip-card>span{grid-column:2/-1;justify-self:start}
 #trip-picker select{padding:8px 12px;border:1px solid #adb9ad;border-radius:4px;color:#233c34;background:white}
 @media(max-width:1000px){#workspace .schedule-rows .trip-card{grid-template-columns:1fr 1fr}.schedule-rows .trip-riders{grid-column:1/-1}.schedule-rows .trip-card>span{grid-column:1/-1}}
+.departure{padding:20px clamp(12px,2vw,26px);border-top:1px solid #cdd4c9}.departure h3{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 22px;font:600 18px/1.4 system-ui;color:#233c34}.departure h3 span{font:400 18px Georgia,serif}.departure>p{margin:3px 0 11px;font-size:13px;color:#58665c}.manifest{border-top:1px solid #e1e5da;padding:8px 0;font-size:14px}.manifest>summary{cursor:pointer;font-weight:600;color:#304e40}.manifest[open]{display:grid;grid-template-columns:minmax(145px,22%) 1fr;gap:4px 12px}.manifest>div{color:#46554b}.manifest small{grid-column:2;color:#91471f}@media(max-width:720px){.manifest[open]{display:block}.manifest>div{padding:6px 0}}
+@media(min-width:721px){.departure h3{display:grid;grid-template-columns:minmax(12rem,max-content) 1fr;column-gap:2rem}.departure h3 span{border-left:1px solid #cdd4c9;padding-left:1.5rem}}
+@media(max-width:720px){.departure h3{display:block}.departure h3 span{display:block;margin-top:5px}}
+.departure h3{font-size:clamp(1.25rem,1.5vw,1.375rem);font-variant-numeric:tabular-nums;line-height:1.3}.departure h3 span{font-size:1.0625rem;line-height:1.4}.manifest{font-size:.9375rem;line-height:1.55}.manifest>summary{font-size:.875rem}.departure>p{font-size:.8125rem;line-height:1.5}
