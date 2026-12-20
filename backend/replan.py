@@ -371,21 +371,20 @@ def propose_replan(change, current_guests, rooms, vehicles, config):
         # Late family uses new arrival time
         trip_plan_late = plan_trips(late_guests, new_vehicles, new_arrival, new_trip_input)
         
-        # Merge trips
-        all_trips = trip_plan_on_time.get("trips", []) + trip_plan_late.get("trips", [])
-        
-        # Merge warnings and other metadata
-        all_warnings = trip_plan_on_time.get("warnings", []) + trip_plan_late.get("warnings", [])
-        all_pending = trip_plan_on_time.get("pending", []) + trip_plan_late.get("pending", [])
-        
         # For multi-event: merge by event name
         if isinstance(new_trip_input, list):
-            # Multi-event mode: merge trips by event
+            # Multi-event mode: trips are grouped by event name
+            # trip_plan_on_time["trips"] is {"Haldi": [...], "Sangeet": [...]}
+            # trip_plan_late["trips"] is {"Haldi": [...], "Sangeet": [...]}
             merged_trips_by_event = {}
             for event_name in [e["name"] for e in new_trip_input]:
-                on_time_event_trips = trip_plan_on_time.get(event_name, [])
-                late_event_trips = trip_plan_late.get(event_name, [])
+                on_time_event_trips = trip_plan_on_time.get("trips", {}).get(event_name, [])
+                late_event_trips = trip_plan_late.get("trips", {}).get(event_name, [])
                 merged_trips_by_event[event_name] = on_time_event_trips + late_event_trips
+            
+            # Merge warnings and other metadata
+            all_warnings = trip_plan_on_time.get("warnings", []) + trip_plan_late.get("warnings", [])
+            all_pending = trip_plan_on_time.get("pending", []) + trip_plan_late.get("pending", [])
             
             # Build multi-event snapshot structure
             normalised_rooms = {}
@@ -398,15 +397,21 @@ def propose_replan(change, current_guests, rooms, vehicles, config):
             
             after = {
                 "rooms": normalised_rooms,
+                "trips": merged_trips_by_event,  # Dict of event names to trip lists
                 "conflicts": room_plan.get("conflicts", []),
                 "pending": all_pending,
                 "warnings": all_warnings,
             }
-            # Add per-event trips
-            for event_name, trips in merged_trips_by_event.items():
-                after[event_name] = trips
         else:
-            # Single event mode: simple merge
+            # Single event mode: trips are a flat list
+            # trip_plan_on_time["trips"] is [...]
+            # trip_plan_late["trips"] is [...]
+            all_trips = trip_plan_on_time.get("trips", []) + trip_plan_late.get("trips", [])
+            
+            # Merge warnings and other metadata
+            all_warnings = trip_plan_on_time.get("warnings", []) + trip_plan_late.get("warnings", [])
+            all_pending = trip_plan_on_time.get("pending", []) + trip_plan_late.get("pending", [])
+            
             normalised_rooms = {}
             for room, ids in room_plan.get("rooms", {}).items():
                 normalised_rooms[room] = {

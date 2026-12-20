@@ -8,105 +8,105 @@ ddb = boto3.client('dynamodb', region_name='ap-southeast-2')
 # 50+ guests: multiple families, everyone allocated
 guests = [
     # Shah family (4→6 people, room 102 capacity 4) - WILL BE LATE
-    {"guestID":"g1", "name":"Neha Shah",   "family":"Shah","side":"bride","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":True,"wishes":[]},
-    {"guestID":"g2", "name":"Ravi Shah",   "family":"Shah","side":"bride","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g3", "name":"Ira Shah",    "family":"Shah","side":"bride","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g4", "name":"Arjun Shah",  "family":"Shah","side":"bride","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g1", "name":"Neha Shah",   "family":"Shah","side":"bride","needs_room":"yes","needs_vehicle":"yes","room":"102","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":True,"wishes":[]},
+    {"guestID":"g2", "name":"Ravi Shah",   "family":"Shah","side":"bride","needs_room":"yes","needs_vehicle":"yes","room":"102","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g3", "name":"Ira Shah",    "family":"Shah","side":"bride","needs_room":"yes","needs_vehicle":"yes","room":"102","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g4", "name":"Arjun Shah",  "family":"Shah","side":"bride","needs_room":"yes","needs_vehicle":"yes","room":"102","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
     
-    # Patel family (3 people, room 201 capacity 6) - CAN FIT 2 MORE
-    {"guestID":"g5", "name":"Mira Patel",  "family":"Patel","side":"bride","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":True,"wheelchair":False,"relative":False,"wishes":["lift"]},
-    {"guestID":"g6", "name":"Rohan Patel", "family":"Patel","side":"bride","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g7", "name":"Jaya Patel",  "family":"Patel","side":"bride","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    # Patel family (3 people, room 201 capacity 6) - CAN FIT 3 MORE
+    {"guestID":"g5", "name":"Mira Patel",  "family":"Patel","side":"bride","needs_room":"yes","needs_vehicle":"yes","room":"201","locked":False,"checked_in":False,"elder":True,"wheelchair":False,"relative":False,"wishes":["lift"]},
+    {"guestID":"g6", "name":"Rohan Patel", "family":"Patel","side":"bride","needs_room":"yes","needs_vehicle":"yes","room":"201","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g7", "name":"Jaya Patel",  "family":"Patel","side":"bride","needs_room":"yes","needs_vehicle":"yes","room":"201","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
     
     # Mehta family (4 people, room 202 capacity 4)
-    {"guestID":"g8", "name":"Asha Mehta",  "family":"Mehta","side":"bride","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":True,"relative":False,"wishes":["lift","lower"]},
-    {"guestID":"g9", "name":"Dev Mehta",   "family":"Mehta","side":"bride","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g10","name":"Kiran Mehta", "family":"Mehta","side":"bride","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g11","name":"Jai Mehta",   "family":"Mehta","side":"bride","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g8", "name":"Asha Mehta",  "family":"Mehta","side":"bride","needs_room":"yes","needs_vehicle":"yes","room":"202","locked":False,"checked_in":False,"elder":False,"wheelchair":True,"relative":False,"wishes":["lift","lower"]},
+    {"guestID":"g9", "name":"Dev Mehta",   "family":"Mehta","side":"bride","needs_room":"yes","needs_vehicle":"yes","room":"202","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g10","name":"Kiran Mehta", "family":"Mehta","side":"bride","needs_room":"yes","needs_vehicle":"yes","room":"202","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g11","name":"Jai Mehta",   "family":"Mehta","side":"bride","needs_room":"yes","needs_vehicle":"yes","room":"202","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
     
     # Kapoor family (4 people, room 101 capacity 4) - groom side
-    {"guestID":"g12","name":"Suresh Kapoor","family":"Kapoor","side":"groom","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g13","name":"Meena Kapoor","family":"Kapoor","side":"groom","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g14","name":"Amit Kapoor", "family":"Kapoor","side":"groom","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g15","name":"Pooja Kapoor","family":"Kapoor","side":"groom","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g12","name":"Suresh Kapoor","family":"Kapoor","side":"groom","needs_room":"yes","needs_vehicle":"yes","room":"101","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g13","name":"Meena Kapoor","family":"Kapoor","side":"groom","needs_room":"yes","needs_vehicle":"yes","room":"101","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g14","name":"Amit Kapoor", "family":"Kapoor","side":"groom","needs_room":"yes","needs_vehicle":"yes","room":"101","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g15","name":"Pooja Kapoor","family":"Kapoor","side":"groom","needs_room":"yes","needs_vehicle":"yes","room":"101","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
     
     # Sharma family (4 people, room 103 capacity 4) - groom side
-    {"guestID":"g16","name":"Anil Sharma", "family":"Sharma","side":"groom","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g17","name":"Sunita Sharma","family":"Sharma","side":"groom","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g18","name":"Rohit Sharma","family":"Sharma","side":"groom","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g19","name":"Deepa Sharma","family":"Sharma","side":"groom","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g16","name":"Anil Sharma", "family":"Sharma","side":"groom","needs_room":"yes","needs_vehicle":"yes","room":"103","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g17","name":"Sunita Sharma","family":"Sharma","side":"groom","needs_room":"yes","needs_vehicle":"yes","room":"103","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g18","name":"Rohit Sharma","family":"Sharma","side":"groom","needs_room":"yes","needs_vehicle":"yes","room":"103","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g19","name":"Deepa Sharma","family":"Sharma","side":"groom","needs_room":"yes","needs_vehicle":"yes","room":"103","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
     
     # Joshi family (3 people, room 104 capacity 4)
-    {"guestID":"g20","name":"Nina Joshi",  "family":"Joshi","side":"groom","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g21","name":"Om Joshi",    "family":"Joshi","side":"groom","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g22","name":"Veer Joshi",  "family":"Joshi","side":"groom","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g20","name":"Nina Joshi",  "family":"Joshi","side":"groom","needs_room":"yes","needs_vehicle":"yes","room":"104","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g21","name":"Om Joshi",    "family":"Joshi","side":"groom","needs_room":"yes","needs_vehicle":"yes","room":"104","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g22","name":"Veer Joshi",  "family":"Joshi","side":"groom","needs_room":"yes","needs_vehicle":"yes","room":"104","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
     
     # Desai family (4 people, room 203 capacity 4)
-    {"guestID":"g23","name":"Priya Desai", "family":"Desai","side":"","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g24","name":"Nikhil Desai","family":"Desai","side":"","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g25","name":"Kavya Desai", "family":"Desai","side":"","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g26","name":"Harsh Desai", "family":"Desai","side":"","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g23","name":"Priya Desai", "family":"Desai","side":"","needs_room":"yes","needs_vehicle":"yes","room":"203","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g24","name":"Nikhil Desai","family":"Desai","side":"","needs_room":"yes","needs_vehicle":"yes","room":"203","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g25","name":"Kavya Desai", "family":"Desai","side":"","needs_room":"yes","needs_vehicle":"yes","room":"203","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g26","name":"Harsh Desai", "family":"Desai","side":"","needs_room":"yes","needs_vehicle":"yes","room":"203","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
     
     # Verma family (3 people, room 204 capacity 4)
-    {"guestID":"g27","name":"Karan Verma", "family":"Verma","side":"","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g28","name":"Sonia Verma", "family":"Verma","side":"","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g29","name":"Ritesh Verma","family":"Verma","side":"","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g27","name":"Karan Verma", "family":"Verma","side":"","needs_room":"yes","needs_vehicle":"yes","room":"204","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g28","name":"Sonia Verma", "family":"Verma","side":"","needs_room":"yes","needs_vehicle":"yes","room":"204","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g29","name":"Ritesh Verma","family":"Verma","side":"","needs_room":"yes","needs_vehicle":"yes","room":"204","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
     
     # Nair family (4 people, room 301 capacity 4)
-    {"guestID":"g30","name":"Vijay Nair",  "family":"Nair","side":"","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g31","name":"Lakshmi Nair","family":"Nair","side":"","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":True,"wheelchair":False,"relative":False,"wishes":["lift"]},
-    {"guestID":"g32","name":"Anand Nair",  "family":"Nair","side":"","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g33","name":"Maya Nair",   "family":"Nair","side":"","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g30","name":"Vijay Nair",  "family":"Nair","side":"","needs_room":"yes","needs_vehicle":"yes","room":"301","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g31","name":"Lakshmi Nair","family":"Nair","side":"","needs_room":"yes","needs_vehicle":"yes","room":"301","locked":False,"checked_in":False,"elder":True,"wheelchair":False,"relative":False,"wishes":["lift"]},
+    {"guestID":"g32","name":"Anand Nair",  "family":"Nair","side":"","needs_room":"yes","needs_vehicle":"yes","room":"301","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g33","name":"Maya Nair",   "family":"Nair","side":"","needs_room":"yes","needs_vehicle":"yes","room":"301","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
     
     # Rao family (4 people, room 302 capacity 4)
-    {"guestID":"g34","name":"Riya Rao",    "family":"Rao","side":"groom","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":True,"wishes":[]},
-    {"guestID":"g35","name":"Gita Rao",    "family":"Rao","side":"groom","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g36","name":"Arya Rao",    "family":"Rao","side":"groom","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g37","name":"Shiv Rao",    "family":"Rao","side":"groom","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g34","name":"Riya Rao",    "family":"Rao","side":"groom","needs_room":"yes","needs_vehicle":"yes","room":"302","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":True,"wishes":[]},
+    {"guestID":"g35","name":"Gita Rao",    "family":"Rao","side":"groom","needs_room":"yes","needs_vehicle":"yes","room":"302","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g36","name":"Arya Rao",    "family":"Rao","side":"groom","needs_room":"yes","needs_vehicle":"yes","room":"302","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g37","name":"Shiv Rao",    "family":"Rao","side":"groom","needs_room":"yes","needs_vehicle":"yes","room":"302","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
     
     # Singh family (3 people, room 303 capacity 4)
-    {"guestID":"g38","name":"Meera Singh", "family":"Singh","side":"bride","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g39","name":"Raj Singh",   "family":"Singh","side":"bride","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g40","name":"Anu Singh",   "family":"Singh","side":"bride","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":True,"wheelchair":False,"relative":False,"wishes":["lift"]},
+    {"guestID":"g38","name":"Meera Singh", "family":"Singh","side":"bride","needs_room":"yes","needs_vehicle":"yes","room":"303","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g39","name":"Raj Singh",   "family":"Singh","side":"bride","needs_room":"yes","needs_vehicle":"yes","room":"303","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g40","name":"Anu Singh",   "family":"Singh","side":"bride","needs_room":"yes","needs_vehicle":"yes","room":"303","locked":False,"checked_in":False,"elder":True,"wheelchair":False,"relative":False,"wishes":["lift"]},
     
     # Bose family (4 people, room 304 capacity 4)
-    {"guestID":"g41","name":"Vikram Bose", "family":"Bose","side":"groom","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g42","name":"Nandita Bose","family":"Bose","side":"groom","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g43","name":"Ravi Bose",   "family":"Bose","side":"groom","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g44","name":"Priya Bose",  "family":"Bose","side":"groom","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g41","name":"Vikram Bose", "family":"Bose","side":"groom","needs_room":"yes","needs_vehicle":"yes","room":"304","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g42","name":"Nandita Bose","family":"Bose","side":"groom","needs_room":"yes","needs_vehicle":"yes","room":"304","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g43","name":"Ravi Bose",   "family":"Bose","side":"groom","needs_room":"yes","needs_vehicle":"yes","room":"304","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g44","name":"Priya Bose",  "family":"Bose","side":"groom","needs_room":"yes","needs_vehicle":"yes","room":"304","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
     
     # Reddy family (4 people, room 305 capacity 4)
-    {"guestID":"g45","name":"Sanjay Reddy","family":"Reddy","side":"","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g46","name":"Anjali Reddy","family":"Reddy","side":"","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g47","name":"Arjun Reddy", "family":"Reddy","side":"","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
-    {"guestID":"g48","name":"Diya Reddy",  "family":"Reddy","side":"","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g45","name":"Sanjay Reddy","family":"Reddy","side":"","needs_room":"yes","needs_vehicle":"yes","room":"305","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g46","name":"Anjali Reddy","family":"Reddy","side":"","needs_room":"yes","needs_vehicle":"yes","room":"305","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g47","name":"Arjun Reddy", "family":"Reddy","side":"","needs_room":"yes","needs_vehicle":"yes","room":"305","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
+    {"guestID":"g48","name":"Diya Reddy",  "family":"Reddy","side":"","needs_room":"yes","needs_vehicle":"yes","room":"305","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[]},
     
     # Individual guests (sharing rooms)
-    {"guestID":"g49","name":"Priya Krishnan","family":"","side":"","needs_room":"yes","needs_vehicle":"no","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[],"gender":"female","sharing_preference":"same_gender"},
-    {"guestID":"g50","name":"Sneha Iyer",  "family":"","side":"","needs_room":"yes","needs_vehicle":"no","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[],"gender":"female","sharing_preference":"same_gender"},
-    {"guestID":"g51","name":"Aryan Khanna","family":"","side":"","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[],"gender":"male","sharing_preference":"same_gender"},
-    {"guestID":"g52","name":"Kabir Malhotra","family":"","side":"","needs_room":"yes","needs_vehicle":"yes","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[],"gender":"male","sharing_preference":"same_gender"},
+    {"guestID":"g49","name":"Priya Krishnan","family":"","side":"","needs_room":"yes","needs_vehicle":"no","room":"401","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[],"gender":"female","sharing_preference":"same_gender"},
+    {"guestID":"g50","name":"Sneha Iyer",  "family":"","side":"","needs_room":"yes","needs_vehicle":"no","room":"401","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[],"gender":"female","sharing_preference":"same_gender"},
+    {"guestID":"g51","name":"Aryan Khanna","family":"","side":"","needs_room":"yes","needs_vehicle":"yes","room":"402","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[],"gender":"male","sharing_preference":"same_gender"},
+    {"guestID":"g52","name":"Kabir Malhotra","family":"","side":"","needs_room":"yes","needs_vehicle":"yes","room":"402","locked":False,"checked_in":False,"elder":False,"wheelchair":False,"relative":False,"wishes":[],"gender":"male","sharing_preference":"same_gender"},
 ]
 
 rooms = [
-    # Floor 1 - Groom side (bride room 101 is special - will be used for groom in this demo)
-    {"number":"101","capacity":4,"floor":1,"near_lift":True,"nearby":["102"],"available":True},
-    {"number":"102","capacity":4,"floor":1,"near_lift":False,"nearby":["101","103"],"available":True},  # Shah family (4→6)
-    {"number":"103","capacity":4,"floor":1,"near_lift":False,"nearby":["102","104"],"available":True},
-    {"number":"104","capacity":4,"floor":1,"near_lift":False,"nearby":["103"],"available":True},
+    # Floor 1 - Groom side
+    {"number":"101","capacity":4,"floor":1,"near_lift":True,"nearby":["102"],"available":True},  # Kapoor (groom)
+    {"number":"102","capacity":4,"floor":1,"near_lift":False,"nearby":["101","103"],"available":True},  # Shah (4→6) - WILL OVERFLOW
+    {"number":"103","capacity":4,"floor":1,"near_lift":False,"nearby":["102","104"],"available":True},  # Sharma
+    {"number":"104","capacity":4,"floor":1,"near_lift":False,"nearby":["103"],"available":True},  # Joshi
     
     # Floor 2 - Bride side
-    {"number":"201","capacity":6,"floor":2,"near_lift":True,"nearby":["202"],"available":True},  # Patel family (3/6) - HAS SPACE
-    {"number":"202","capacity":4,"floor":2,"near_lift":True,"nearby":["201","203"],"available":True},
-    {"number":"203","capacity":4,"floor":2,"near_lift":False,"nearby":["202","204"],"available":True},
-    {"number":"204","capacity":4,"floor":2,"near_lift":False,"nearby":["203"],"available":True},
+    {"number":"201","capacity":6,"floor":2,"near_lift":True,"nearby":["202"],"available":True},  # Patel (3/6) - HAS SPACE FOR 3
+    {"number":"202","capacity":4,"floor":2,"near_lift":True,"nearby":["201","203"],"available":True},  # Mehta
+    {"number":"203","capacity":4,"floor":2,"near_lift":False,"nearby":["202","204"],"available":True},  # Desai
+    {"number":"204","capacity":4,"floor":2,"near_lift":False,"nearby":["203"],"available":True},  # Verma
     
     # Floor 3 - Mixed
-    {"number":"301","capacity":4,"floor":3,"near_lift":True,"nearby":["302"],"available":True},
-    {"number":"302","capacity":4,"floor":3,"near_lift":False,"nearby":["301","303"],"available":True},
-    {"number":"303","capacity":4,"floor":3,"near_lift":False,"nearby":["302","304"],"available":True},
-    {"number":"304","capacity":4,"floor":3,"near_lift":False,"nearby":["303","305"],"available":True},
-    {"number":"305","capacity":4,"floor":3,"near_lift":False,"nearby":["304"],"available":True},
+    {"number":"301","capacity":4,"floor":3,"near_lift":True,"nearby":["302"],"available":True},  # Nair
+    {"number":"302","capacity":4,"floor":3,"near_lift":False,"nearby":["301","303"],"available":True},  # Rao
+    {"number":"303","capacity":4,"floor":3,"near_lift":False,"nearby":["302","304"],"available":True},  # Singh
+    {"number":"304","capacity":4,"floor":3,"near_lift":False,"nearby":["303","305"],"available":True},  # Bose
+    {"number":"305","capacity":4,"floor":3,"near_lift":False,"nearby":["304"],"available":True},  # Reddy
     
     # Floor 4 - Individual guests
     {"number":"401","capacity":2,"floor":4,"near_lift":True,"nearby":["402"],"available":True},
