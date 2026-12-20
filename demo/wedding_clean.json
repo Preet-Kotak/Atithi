@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "config": {
+    "arrival_time": "11:00",
+    "station_to_hotel_travel": 40,
+    "hotel_to_venue_travel": 30,
+    "bride_room": "201",
+    "groom_room": "101"
+  },
+  "events": [
+    {"name": "Haldi", "place": "Courtyard", "start": "15:00", "travel_minutes": 20},
+    {"name": "Sangeet", "place": "Rose Garden", "start": "20:30", "travel_minutes": 30}
+  ],
+  "guests": [
+    {"guestID":"g1", "name":"Neha Shah",    "family":"Shah","side":"bride","needs_room":"yes","needs_vehicle":"yes","elder":false,"wheelchair":false,"relative":true,"wishes":[]},
+    {"guestID":"g2", "name":"Ravi Shah",    "family":"Shah","side":"bride","needs_room":"yes","needs_vehicle":"yes","elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g3", "name":"Ira Shah",     "family":"Shah","side":"bride","needs_room":"yes","needs_vehicle":"yes","elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g4", "name":"Arjun Shah",   "family":"Shah","side":"bride","needs_room":"yes","needs_vehicle":"yes","elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+
+    {"guestID":"g5", "name":"Mira Patel",   "family":"Patel","side":"bride","needs_room":"yes","needs_vehicle":"yes","elder":true,"wheelchair":false,"relative":false,"wishes":["lift"]},
+    {"guestID":"g6", "name":"Rohan Patel",  "family":"Patel","side":"bride","needs_room":"yes","needs_vehicle":"yes","elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g7", "name":"Jaya Patel",   "family":"Patel","side":"bride","needs_room":"yes","needs_vehicle":"yes","elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+
+    {"guestID":"g8", "name":"Suresh Kapoor","family":"Kapoor","side":"groom","needs_room":"yes","needs_vehicle":"yes","elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g9", "name":"Meena Kapoor", "family":"Kapoor","side":"groom","needs_room":"yes","needs_vehicle":"yes","elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g10","name":"Amit Kapoor",  "family":"Kapoor","side":"groom","needs_room":"yes","needs_vehicle":"yes","elder":false,"wheelchair":false,"relative":false,"wishes":[]},
+    {"guestID":"g11","name":"Pooja Kapoor", "family":"Kapoor","side":"groom","needs_room":"yes","needs_vehicle":"yes","elder":false,"wheelchair":false,"relative":false,"wishes":[]}
+  ],
+  "rooms": [
+    {"number":"101","capacity":6,"floor":1,"near_lift":true,"nearby":["102"],"available":true},
+    {"number":"102","capacity":4,"floor":1,"near_lift":false,"nearby":["101"],"available":true},
+    {"number":"201","capacity":6,"floor":2,"near_lift":true,"nearby":["202"],"available":true},
+    {"number":"202","capacity":6,"floor":2,"near_lift":true,"nearby":["201"],"available":true}
+  ],
+  "vehicles": [
+    {"name":"Car A","seats":6,"available":true,"available_from":"10:00"},
+    {"name":"Car B","seats":4,"available":true,"available_from":"10:00"}
+  ]
+}
