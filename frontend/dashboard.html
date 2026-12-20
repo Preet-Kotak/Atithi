@@ -238,7 +238,7 @@
       align-items: center;
       gap: 0.5rem;
     }
-    #sharing summary::before { content: "👤"; }
+    #sharing summary::before { content: ""; }
     #sharing-inner { padding: 0 1.2rem 1.2rem; }
     #sharing p, #sharing label { font-size: 0.88rem; }
     #sharing-source { color: #888; margin-bottom: 0.8rem; }
@@ -414,28 +414,28 @@
 
   <details class="alerts"><summary>Planning alerts</summary>
   <div id="warnings-section" style="display:none">
-    <h3>⚠️ Alerts</h3>
+    <h3>Alerts</h3>
     <ul id="warnings-list"></ul>
   </div>
 
   </details><div id="room-area"></div>
-  <div class="section-title" id="rooms-title" style="display:none">🛏️ Room Assignments</div>
+  <div class="section-title" id="rooms-title" style="display:none">Room assignments</div>
   <div id="rooms-grid" class="grid"></div>
 
   <!-- Pending rooms -->
-  <div class="section-title" id="pending-title" style="display:none">⏳ Pending — Room Undecided</div>
+  <div class="section-title" id="pending-title" style="display:none">Awaiting room confirmation</div>
   <div class="section">
     <div class="pill-list" id="pending-list"></div>
   </div>
 
   <!-- Unassigned -->
-  <div class="section-title" id="unassigned-title" style="display:none">🚫 Unassigned — No Room Available</div>
+  <div class="section-title" id="unassigned-title" style="display:none">Guests awaiting a room</div>
   <div class="section">
     <div class="pill-list" id="unassigned-list"></div>
   </div>
 
   <!-- Independent guests -->
-  <div class="section-title" id="independent-title" style="display:none">👤 Independent Guests</div>
+  <div class="section-title" id="independent-title" style="display:none">Independent guests</div>
   <div class="section">
     <div class="pill-list" id="independent-list"></div>
   </div>
@@ -476,7 +476,7 @@
   </details>
 
   <div id="trip-area"></div>
-  <div class="section-title" id="trips-title" style="display:none">🚗 Vehicle Trips</div>
+  <div class="section-title" id="trips-title" style="display:none">Trip schedule</div>
 
   <!-- Insights -->
   <div class="section" id="insights-box" style="display:none">
@@ -489,13 +489,13 @@
   <div class="trips-list" id="trips-list"></div>
 
   <!-- Standby -->
-  <div class="section-title" id="standby-title" style="display:none">🅿️ Standby Vehicle</div>
+  <div class="section-title" id="standby-title" style="display:none">Standby vehicle</div>
   <div class="section">
     <div id="standby-box"></div>
   </div>
 
   <!-- Vehicle pending -->
-  <div class="section-title" id="vpending-title" style="display:none">⏳ Pending — Vehicle Undecided</div>
+  <div class="section-title" id="vpending-title" style="display:none">Awaiting transport confirmation</div>
   <div class="section">
     <div class="pill-list" id="vpending-list"></div>
   </div>
@@ -658,7 +658,7 @@
 
           const summary = document.createElement("summary");
           summary.style.cssText = "cursor:pointer;padding:0.8rem 1.2rem;font-weight:700;color:#b5451b;font-size:0.95rem;list-style:none;display:flex;align-items:center;gap:0.5rem";
-          summary.textContent = `🗓️ ${eventName || "All trips"} — ${trips.length} trip${trips.length !== 1 ? "s" : ""}`;
+          summary.textContent = `${eventName || "All trips"} — ${trips.length} trip${trips.length !== 1 ? "s" : ""}`;
           summary.addEventListener("click", e => {
             e.preventDefault();
             const scrollY = window.scrollY;
@@ -689,7 +689,7 @@
 
             const carDiv = document.createElement("div");
             carDiv.className = "trip-car";
-            carDiv.textContent = "🚗 " + t.car;
+            carDiv.textContent = t.car;
 
             const riders = document.createElement("div");
             riders.className = "trip-riders";
@@ -706,7 +706,7 @@
             if (t.misses_ceremony) {
               const tag = document.createElement("span");
               tag.className = "missed-tag";
-              tag.textContent = "⚠ Misses ceremony";
+              tag.textContent = "Misses ceremony";
               card.append(tag);
             }
             if (t.standby_run) {
