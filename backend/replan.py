@@ -152,15 +152,24 @@ def _enrich_rooms(room_plan, guests):
 
 
 def _build_plan_snapshot(guests, rooms, vehicles, arrival_time, trip_input,
-                         room_capacity_map, bride_room=None, groom_room=None):
+                         room_capacity_map, bride_room=None, groom_room=None, family_filter=None):
     """Run allot_rooms + plan_trips and return a normalised snapshot.
     
     trip_input can be either:
       - a time string (single event_start)
       - a list of event dicts with 'name' and 'start'
+    
+    If family_filter is provided, only calculate trips for guests in that family.
     """
     room_plan  = allot_rooms(guests, rooms, bride_room=bride_room, groom_room=groom_room)
-    trip_plan  = plan_trips(guests, vehicles, arrival_time, trip_input)
+    
+    # Filter guests for trip planning if family_filter is specified
+    if family_filter:
+        filtered_guests = [g for g in guests if g.get("family") == family_filter]
+    else:
+        filtered_guests = guests
+    
+    trip_plan  = plan_trips(filtered_guests, vehicles, arrival_time, trip_input)
 
     # Normalise rooms to {room: {guests: [...], capacity: N}}
     normalised_rooms = {}
@@ -249,15 +258,12 @@ def propose_replan(change, current_guests, rooms, vehicles, config):
     new_trip_input = trip_input
 
     proposal_conflicts = []
+    family_filter = None
 
     if change_type == "late_arrival":
         new_arrival = change["arrival_time"]
-        # Optional: filter by family
+        # Store family filter for use in after snapshot (trip recalculation only)
         family_filter = change.get("family")
-        if family_filter:
-            # Apply arrival_time only to that family in metadata
-            # For now, we just update global arrival_time
-            pass
 
     elif change_type == "extra_guests":
         # Auto-assign guestID if missing, then deduplicate
@@ -359,9 +365,12 @@ def propose_replan(change, current_guests, rooms, vehicles, config):
         }
 
     # ── Build after snapshot ──────────────────────────────────────────────────
+    # For late_arrival with family filter, only recalc trips for that family
+    after_family_filter = family_filter if change_type == "late_arrival" else None
+    
     after = _build_plan_snapshot(
         new_guests, new_rooms, new_vehicles, new_arrival, new_trip_input,
-        room_capacity_map, bride_room, groom_room
+        room_capacity_map, bride_room, groom_room, family_filter=after_family_filter
     )
 
     # ── Diff ──────────────────────────────────────────────────────────────────
