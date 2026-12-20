@@ -40,7 +40,7 @@ def test_late_arrival_all_guests():
 
 
 def test_late_arrival_family_filter():
-    """Late arrival with family filter affects only that family"""
+    """Late arrival with family filter: late family affected, others unchanged"""
     guests = [
         {"guestID": "g1", "name": "A", "family": "Shah", "needs_room": "yes", "needs_vehicle": "yes",
          "locked": False, "checked_in": False, "elder": False, "wheelchair": False, "relative": False, "wishes": []},
@@ -56,24 +56,33 @@ def test_late_arrival_family_filter():
         guests, rooms, vehicles, config
     )
     
-    # Only Shah family affected - only g1 should have trips in after
+    # Both families should have trips (Shah at 18:00, Patel at 15:00)
     all_riders = []
     for trip in result["after"]["trips"]:
         all_riders.extend(trip["riders"])
     
-    assert "g1" in all_riders, "Shah family guest g1 should have trips"
-    assert "g2" not in all_riders, "Patel family guest g2 should NOT have trips (filtered out)"
+    assert "g1" in all_riders, "Shah family guest g1 should have trips (at 18:00)"
+    assert "g2" in all_riders, "Patel family guest g2 should have trips (at 15:00)"
     
-    # Before snapshot should still show both guests (baseline)
-    before_riders = []
-    for trip in result["before"]["trips"]:
-        before_riders.extend(trip["riders"])
+    # Check that Shah family trips depart at 18:00
+    shah_trips = [t for t in result["after"]["trips"] if "g1" in t["riders"]]
+    assert len(shah_trips) > 0, "Shah should have at least one trip"
+    # First trip (station pickup) should be at 18:00
+    shah_station_trips = [t for t in shah_trips if t["leg"] == "station_to_hotel"]
+    if shah_station_trips:
+        assert shah_station_trips[0]["departure"] == "18:00", "Shah station pickup should be at 18:00"
     
-    assert "g1" in before_riders and "g2" in before_riders, "Before should show both guests"
+    # Check that Patel family trips depart at 15:00
+    patel_trips = [t for t in result["after"]["trips"] if "g2" in t["riders"]]
+    assert len(patel_trips) > 0, "Patel should have at least one trip"
+    # First trip (station pickup) should be at 15:00
+    patel_station_trips = [t for t in patel_trips if t["leg"] == "station_to_hotel"]
+    if patel_station_trips:
+        assert patel_station_trips[0]["departure"] == "15:00", "Patel station pickup should be at 15:00 (original time)"
 
 
 def test_late_arrival_nonexistent_family():
-    """Late arrival with nonexistent family filter shows no trips"""
+    """Late arrival with nonexistent family filter: all guests keep original trips"""
     guests = [
         {"guestID": "g1", "name": "A", "family": "Shah", "needs_room": "yes", "needs_vehicle": "yes",
          "locked": False, "checked_in": False, "elder": False, "wheelchair": False, "relative": False, "wishes": []},
@@ -87,8 +96,11 @@ def test_late_arrival_nonexistent_family():
         guests, rooms, vehicles, config
     )
     
-    # No matching family - after trips should be empty
-    assert len(result["after"]["trips"]) == 0, "No trips when family filter doesn't match"
+    # No matching family - Shah keeps original trips (not affected)
+    assert len(result["after"]["trips"]) >= 2, "Shah should have trips at original time"
     
-    # Before should still have trips
-    assert len(result["before"]["trips"]) >= 2, "Before should have trips"
+    # Shah trips should be at original 15:00, not new 18:00
+    shah_trips = [t for t in result["after"]["trips"] if "g1" in t["riders"]]
+    station_trips = [t for t in shah_trips if t["leg"] == "station_to_hotel"]
+    if station_trips:
+        assert station_trips[0]["departure"] == "15:00", "Shah should keep original 15:00 time (nonexistent family not affected)"

@@ -152,24 +152,15 @@ def _enrich_rooms(room_plan, guests):
 
 
 def _build_plan_snapshot(guests, rooms, vehicles, arrival_time, trip_input,
-                         room_capacity_map, bride_room=None, groom_room=None, family_filter=None):
+                         room_capacity_map, bride_room=None, groom_room=None):
     """Run allot_rooms + plan_trips and return a normalised snapshot.
     
     trip_input can be either:
       - a time string (single event_start)
       - a list of event dicts with 'name' and 'start'
-    
-    If family_filter is provided, only calculate trips for guests in that family.
     """
     room_plan  = allot_rooms(guests, rooms, bride_room=bride_room, groom_room=groom_room)
-    
-    # Filter guests for trip planning if family_filter is specified
-    if family_filter:
-        filtered_guests = [g for g in guests if g.get("family") == family_filter]
-    else:
-        filtered_guests = guests
-    
-    trip_plan  = plan_trips(filtered_guests, vehicles, arrival_time, trip_input)
+    trip_plan  = plan_trips(guests, vehicles, arrival_time, trip_input)
 
     # Normalise rooms to {room: {guests: [...], capacity: N}}
     normalised_rooms = {}
@@ -365,13 +356,78 @@ def propose_replan(change, current_guests, rooms, vehicles, config):
         }
 
     # ── Build after snapshot ──────────────────────────────────────────────────
-    # For late_arrival with family filter, only recalc trips for that family
-    after_family_filter = family_filter if change_type == "late_arrival" else None
-    
-    after = _build_plan_snapshot(
-        new_guests, new_rooms, new_vehicles, new_arrival, new_trip_input,
-        room_capacity_map, bride_room, groom_room, family_filter=after_family_filter
-    )
+    # For late_arrival with family filter: split guests, plan separately, merge trips
+    if change_type == "late_arrival" and family_filter:
+        # Split guests into on-time and late families
+        on_time_guests = [g for g in new_guests if g.get("family") != family_filter]
+        late_guests = [g for g in new_guests if g.get("family") == family_filter]
+        
+        # Plan rooms for all guests (rooms don't change with late arrival)
+        room_plan = allot_rooms(new_guests, new_rooms, bride_room=bride_room, groom_room=groom_room)
+        
+        # Plan trips separately
+        # On-time families keep original arrival time
+        trip_plan_on_time = plan_trips(on_time_guests, new_vehicles, arrival_time, new_trip_input)
+        # Late family uses new arrival time
+        trip_plan_late = plan_trips(late_guests, new_vehicles, new_arrival, new_trip_input)
+        
+        # Merge trips
+        all_trips = trip_plan_on_time.get("trips", []) + trip_plan_late.get("trips", [])
+        
+        # Merge warnings and other metadata
+        all_warnings = trip_plan_on_time.get("warnings", []) + trip_plan_late.get("warnings", [])
+        all_pending = trip_plan_on_time.get("pending", []) + trip_plan_late.get("pending", [])
+        
+        # For multi-event: merge by event name
+        if isinstance(new_trip_input, list):
+            # Multi-event mode: merge trips by event
+            merged_trips_by_event = {}
+            for event_name in [e["name"] for e in new_trip_input]:
+                on_time_event_trips = trip_plan_on_time.get(event_name, [])
+                late_event_trips = trip_plan_late.get(event_name, [])
+                merged_trips_by_event[event_name] = on_time_event_trips + late_event_trips
+            
+            # Build multi-event snapshot structure
+            normalised_rooms = {}
+            for room, ids in room_plan.get("rooms", {}).items():
+                normalised_rooms[room] = {
+                    "guests": [{"id": gid, "name": next((g.get("name", gid) for g in new_guests if g["guestID"] == gid), gid)}
+                              for gid in ids],
+                    "capacity": room_capacity_map.get(str(room), len(ids)),
+                }
+            
+            after = {
+                "rooms": normalised_rooms,
+                "conflicts": room_plan.get("conflicts", []),
+                "pending": all_pending,
+                "warnings": all_warnings,
+            }
+            # Add per-event trips
+            for event_name, trips in merged_trips_by_event.items():
+                after[event_name] = trips
+        else:
+            # Single event mode: simple merge
+            normalised_rooms = {}
+            for room, ids in room_plan.get("rooms", {}).items():
+                normalised_rooms[room] = {
+                    "guests": [{"id": gid, "name": next((g.get("name", gid) for g in new_guests if g["guestID"] == gid), gid)}
+                              for gid in ids],
+                    "capacity": room_capacity_map.get(str(room), len(ids)),
+                }
+            
+            after = {
+                "rooms": normalised_rooms,
+                "trips": all_trips,
+                "conflicts": room_plan.get("conflicts", []),
+                "pending": all_pending,
+                "warnings": all_warnings,
+            }
+    else:
+        # Normal flow for all other change types
+        after = _build_plan_snapshot(
+            new_guests, new_rooms, new_vehicles, new_arrival, new_trip_input,
+            room_capacity_map, bride_room, groom_room
+        )
 
     # ── Diff ──────────────────────────────────────────────────────────────────
     before_people = {g["guestID"]: g for g in current_guests}
